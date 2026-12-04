@@ -20,8 +20,6 @@
     .camera-v2-frame.landscape{aspect-ratio:16/10;max-height:380px}
     .camera-v2-frame video,.camera-v2-frame img{width:100%;height:100%;object-fit:cover;display:block}
     .camera-v2-frame video.mirror{transform:scaleX(-1)}
-    .camera-v2-secondary-preview{display:flex;justify-content:center;max-width:520px;margin:0 auto 12px}
-    .camera-v2-secondary-preview img{display:block;width:min(42%,180px);max-height:230px;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--border-soft,#ddd);border-radius:12px}
     .camera-v2-placeholder{position:absolute;inset:0;display:grid;place-content:center;gap:8px;padding:20px;text-align:center;color:#fff;font-size:.9rem}
     .camera-v2-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
     .camera-v2-btn{border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
@@ -47,7 +45,6 @@
   let currentFrontCaptureId = null;
   let captureInProgress = false;
   let currentPreviewUrl = null;
-  let currentFrontPreviewUrl = null;
   let currentField = null;
   let uploadSucceeded = false;
   let busy = false;
@@ -72,22 +69,16 @@
 
   const clearPreview = () => {
     if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
-    if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
     currentPreviewUrl = null;
-    currentFrontPreviewUrl = null;
     currentBlob = null;
     currentFrontCameraBlob = null;
     currentDocumentCaptureId = null;
     currentFrontCaptureId = null;
     uploadSucceeded = false;
     const image = document.getElementById("cameraV2Preview");
-    const secondaryImage = document.getElementById("cameraV2SecondaryPreviewImage");
-    const secondaryPreview = document.getElementById("cameraV2SecondaryPreview");
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
     if (image) { image.removeAttribute("src"); image.hidden = true; }
-    if (secondaryImage) secondaryImage.removeAttribute("src");
-    if (secondaryPreview) secondaryPreview.hidden = true;
     if (video) video.hidden = false;
     if (placeholder) {
       placeholder.hidden = false;
@@ -118,8 +109,6 @@
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
     const image = document.getElementById("cameraV2Preview");
-    const secondaryPreview = document.getElementById("cameraV2SecondaryPreview");
-    const secondaryImage = document.getElementById("cameraV2SecondaryPreviewImage");
 
     if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
     currentPreviewUrl = currentBlob ? URL.createObjectURL(currentBlob) : null;
@@ -130,18 +119,6 @@
     }
     if (video) video.hidden = true;
     if (placeholder) placeholder.hidden = true;
-
-    if (currentFrontCameraBlob && secondaryPreview && secondaryImage) {
-      if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
-      currentFrontPreviewUrl = URL.createObjectURL(currentFrontCameraBlob);
-      secondaryImage.src = currentFrontPreviewUrl;
-      secondaryPreview.hidden = false;
-    } else {
-      if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
-      currentFrontPreviewUrl = null;
-      if (secondaryImage) secondaryImage.removeAttribute("src");
-      if (secondaryPreview) secondaryPreview.hidden = true;
-    }
   }
 
   function currentMapping() {
@@ -163,9 +140,6 @@
           <strong>التقط صورة واضحة للوثيقة</strong>
           <span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>
         </div>
-      </div>
-      <div class="camera-v2-secondary-preview" id="cameraV2SecondaryPreview" hidden>
-        <img id="cameraV2SecondaryPreviewImage" alt="معاينة إضافية للصورة">
       </div>
       <div class="camera-v2-actions">
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">فتح الكاميرا</button>
