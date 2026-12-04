@@ -389,9 +389,13 @@
           currentFrontCameraBlob = null;
           currentFrontCaptureId = null;
           const start = document.getElementById("cameraV2Start");
+          const capture = document.getElementById("cameraV2Capture");
+          const cameraVideo = document.getElementById("cameraV2Video");
           const retake = document.getElementById("cameraV2Retake");
           const send = document.getElementById("cameraV2Send");
           const placeholder = document.getElementById("cameraV2Placeholder");
+          if (capture) { capture.hidden = true; capture.disabled = false; }
+          if (cameraVideo) cameraVideo.hidden = true;
           if (start) {
             start.hidden = false;
             start.disabled = false;
