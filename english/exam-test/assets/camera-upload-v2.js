@@ -31,8 +31,6 @@
     .camera-v2-fallback{display:none;margin-top:12px;text-align:center}
     .camera-v2-fallback label{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;border:1px solid var(--border-soft,#ddd);font-weight:700;cursor:pointer}
     .camera-v2-fallback input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-    .camera-v2-progress{height:5px;border-radius:9px;background:var(--border-soft,#ddd);overflow:hidden;margin-top:10px;display:none}
-    .camera-v2-progress span{display:block;width:0;height:100%;background:var(--accent-strong,#b85318);transition:width 3s linear}
     .camera-v2-panel [hidden]{display:none!important}
   `;
   document.head.appendChild(style);
@@ -92,10 +90,6 @@
     if (retake) { retake.hidden = false; retake.disabled = true; }
     if (capture) { capture.hidden = true; capture.disabled = false; }
     if (start) { start.hidden = false; start.textContent = "فتح الكاميرا"; }
-    const progress = document.getElementById("cameraV2Progress");
-    if (progress) progress.style.display = "none";
-    const bar = progress?.querySelector("span");
-    if (bar) bar.style.width = "0";
   };
 
   const status = (message, type = "") => {
@@ -147,7 +141,6 @@
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" disabled>إرسال</button>
         <button type="button" class="camera-v2-btn camera-v2-secondary" id="cameraV2Retake" disabled>إعادة التصوير</button>
       </div>
-      <div class="camera-v2-progress" id="cameraV2Progress"><span></span></div>
       <p class="camera-v2-status" id="cameraV2Status" role="status" aria-live="polite">اضغط على فتح الكاميرا للبدء.</p>
       <div class="camera-v2-fallback" id="cameraV2Fallback">
         <label for="cameraV2File">اختيار صورة من الجهاز</label>
@@ -167,10 +160,10 @@
 
     start.addEventListener("click", startCamera);
     capture.addEventListener("click", capturePhoto);
-    send.addEventListener("click", runSendAnimation);
+    send.addEventListener("click", continueAfterUpload);
     retake.addEventListener("click", () => {
       clearPreview();
-      status("سيتم التقاط صورة جديدة. الصورة السابقة محفوظة ولن تُحذف.", "success");
+      status("سيتم التقاط صورة جديدة.");
       startCamera();
     });
     fileInput.addEventListener("change", async () => {
@@ -195,7 +188,7 @@
       video.hidden = true;
       start.hidden = true;
       retake.hidden = false;
-      status("جارٍ رفع الصورة المختارة...", "");
+      status("انتظر ثواني لمعاينة الصورة", "");
       await uploadCurrentImage();
     });
   }
@@ -417,7 +410,7 @@
       if (start) start.hidden = true;
       if (send) { send.hidden = false; send.disabled = true; }
 
-      status("جارٍ حفظ الصورة...", "");
+      status("انتظر ثواني لمعاينة الصورة", "");
       await uploadCurrentImage();
     } catch (error) {
       status(error.message || "تعذّر التقاط الصورة. حاول مرة أخرى.", "error");
@@ -481,7 +474,7 @@
       if (send) { send.hidden = false; send.disabled = false; }
       if (retake) { retake.hidden = false; retake.disabled = false; }
 
-      status("تم رفع الصورة بنجاح. اضغط إرسال للمتابعة.", "success");
+      status("انتظر ثواني لمعاينة الصورة", "");
     } catch (error) {
       uploadSucceeded = false;
       status(
@@ -495,45 +488,35 @@
     }
   }
 
-  async function runSendAnimation() {
+  async function continueAfterUpload() {
     if (!uploadSucceeded || busy) return;
     busy = true;
 
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
-    const progress = document.getElementById("cameraV2Progress");
-    const bar = progress?.querySelector("span");
-
     if (send) send.disabled = true;
     if (retake) retake.disabled = true;
 
-    if (progress) progress.style.display = "block";
-    if (bar) {
-      bar.style.transition = "none";
-      bar.style.width = "0";
-      void bar.offsetWidth;
-      bar.style.transition = "width 3s linear";
-      requestAnimationFrame(() => { bar.style.width = "100%"; });
+    try {
+      await advanceStep();
+    } catch (error) {
+      status(error?.message || "تعذّر الانتقال إلى الخطوة التالية.", "error");
+      if (send) send.disabled = false;
+      if (retake) retake.disabled = false;
+    } finally {
+      busy = false;
     }
-
-    status("تم حفظ الصورة. جارٍ الانتقال إلى الخطوة التالية...", "");
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    if (progress) progress.style.display = "none";
-    if (bar) bar.style.width = "0";
-    busy = false;
-    advanceStep();
   }
 
   function advanceStep() {
     const mappings = app.currentMappings || [];
     const next = Number(app.currentSubStep) + 1;
     if (next < mappings.length) {
-      app.showSubStep(next);
+      return app.showSubStep(next);
       return;
     }
     if (typeof app.completeApplication === "function") {
-      app.completeApplication(app.selectedDocType);
+      return app.completeApplication(app.selectedDocType);
     }
   }
 
