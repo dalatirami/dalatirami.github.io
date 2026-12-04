@@ -356,24 +356,26 @@
     }
   }
 
-  function makeCameraPhoto(videoElement, selfie, sequenceCrop) {
+  function makeCameraPhoto(videoElement, selfie, sequenceCrop, fullFrame = false) {
     const sourceWidth = videoElement.videoWidth;
     const sourceHeight = videoElement.videoHeight;
     const ratio = sequenceCrop || selfie ? 3 / 4 : 16 / 10;
-    const sourceRatio = sourceWidth / sourceHeight;
     let sx = 0, sy = 0, sw = sourceWidth, sh = sourceHeight;
 
-    if (sourceRatio > ratio) {
-      sw = sourceHeight * ratio;
-      sx = (sourceWidth - sw) / 2;
-    } else {
-      sh = sourceWidth / ratio;
-      sy = (sourceHeight - sh) / 2;
+    if (!fullFrame) {
+      const sourceRatio = sourceWidth / sourceHeight;
+      if (sourceRatio > ratio) {
+        sw = sourceHeight * ratio;
+        sx = (sourceWidth - sw) / 2;
+      } else {
+        sh = sourceWidth / ratio;
+        sy = (sourceHeight - sh) / 2;
+      }
     }
 
     const canvas = document.createElement("canvas");
-    canvas.width = ratio === 3 / 4 ? 900 : 1600;
-    canvas.height = ratio === 3 / 4 ? 1200 : 1000;
+    canvas.width = fullFrame ? sourceWidth : ratio === 3 / 4 ? 900 : 1600;
+    canvas.height = fullFrame ? sourceHeight : ratio === 3 / 4 ? 1200 : 1000;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("تعذّر تجهيز الصورة.");
     if (selfie) {
@@ -406,7 +408,7 @@
       });
       frontVideo.srcObject = frontStream;
       await waitForVideo(frontVideo);
-      const blob = await makeCameraPhoto(frontVideo, true, true);
+      const blob = await makeCameraPhoto(frontVideo, true, true, true);
       return new File(
         [blob],
         `front-camera-${mapping.field}-${crypto.randomUUID()}.jpg`,
