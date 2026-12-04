@@ -195,7 +195,7 @@
       <div class="camera-v2-actions">
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">فتح الكاميرا</button>
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Capture" hidden>التقاط الصورة</button>
-        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" disabled>إرسال</button>
+        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" disabled>تحليل الصورة</button>
         <button type="button" class="camera-v2-btn camera-v2-secondary" id="cameraV2Retake" disabled>إعادة التصوير</button>
       </div>
       <p class="camera-v2-status" id="cameraV2Status" role="status" aria-live="polite">اضغط على فتح الكاميرا للبدء.</p>
@@ -257,7 +257,7 @@
     clearPreview();
     stopCamera();
     stopFrontCamera();
-    const isSelfie = mapping.field === "selfie";
+    const isSelfie = mapping.field === "selfie"; if (isSelfie) { const guideVideo = document.getElementById("kycSelfieVideo"); if (guideVideo) guideVideo.pause(); }
     const frame = document.getElementById("cameraV2Frame");
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
