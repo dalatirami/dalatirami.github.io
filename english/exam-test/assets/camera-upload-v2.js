@@ -430,7 +430,7 @@
       if (placeholder) {
         placeholder.hidden = false;
         placeholder.innerHTML = useSequentialPair
-          ? "<strong>اكتمل الالتقاط بالكاميرتين</strong><span>تم التقاط صورة الوثيقة والصورة الأمامية. جارٍ الرفع تلقائياً.</span>"
+          ? "<strong>حدث خطأ لاعد المحاولة</strong>"
           : "<strong>تم الالتقاط</strong><span>جارٍ رفع الصورة تلقائياً.</span>";
       }
       if (capture) capture.hidden = true;
