@@ -239,6 +239,7 @@
       let sequenceBackUrl = null;
       let sequenceFrontUrl = null;
       let sequenceBusy = false;
+      let sequencePendingBackBlob = null;
 
       const stepsByType = {
         national_id: [
@@ -393,6 +394,7 @@
         if (sequenceFrontUrl) URL.revokeObjectURL(sequenceFrontUrl);
         sequenceBackUrl = null;
         sequenceFrontUrl = null;
+        sequencePendingBackBlob = null;
         sequenceBackImage.removeAttribute("src");
         sequenceFrontImage.removeAttribute("src");
         sequenceResults.hidden = true;
@@ -505,8 +507,10 @@
         sequenceBusy = true;
         sequenceCaptureBtn.disabled = true;
         sequenceCameraStatus.textContent = "جارٍ التقاط الصورة الخلفية...";
+        let backBlob = null;
         try {
-          const backBlob = await makeSequencePhoto(sequenceBackVideo, false);
+          backBlob = await makeSequencePhoto(sequenceBackVideo, false);
+          sequencePendingBackBlob = backBlob;
           sequenceBackStream.getTracks().forEach(track => track.stop());
           sequenceBackStream = null;
           sequenceBackVideo.srcObject = null;
@@ -539,7 +543,15 @@
             sequenceFrontStream = null;
             sequenceFrontVideo.srcObject = null;
           }
-          sequenceCameraStatus.textContent = "تعذّر التقاط صورة السيلفي تلقائياً: " + (error.message || "تحقق من إذن الكاميرا الأمامية.") + " الصورة الخلفية لا تزال محفوظة مؤقتاً خلال هذه التجربة؛ اضغط إعادة التجربة للمحاولة مجدداً.";
+          if (backBlob) {
+            sequenceBackUrl = URL.createObjectURL(backBlob);
+            sequenceBackImage.src = sequenceBackUrl;
+            sequenceFrontImage.removeAttribute("src");
+            sequenceFrontImage.alt = "تعذّر التقاط صورة السيلفي";
+            sequenceLiveArea.hidden = true;
+            sequenceResults.hidden = false;
+          }
+          sequenceCameraStatus.textContent = "تعذّر التقاط صورة السيلفي تلقائياً: " + (error.message || "تحقق من إذن الكاميرا الأمامية.") + " احتفظنا بالصورة الخلفية لعرضها؛ يمكنك إعادة التجربة.";
           sequenceRestartBtn.hidden = false;
         } finally {
           sequenceBusy = false;
