@@ -363,10 +363,16 @@
         stopDualCameras();
         stopCamera();
         startDualBtn.disabled = true;
-        dualCameraStatus.textContent = "جارٍ تشغيل الكاميرا الأمامية ثم محاولة فتح الخلفية بالتزامن...";
+        dualCameraStatus.textContent = "جارٍ محاولة تشغيل الكاميرتين معاً...";
+        if (!navigator.mediaDevices?.getUserMedia) {
+          startDualBtn.disabled = false;
+          dualCameraStatus.textContent = "المتصفح لا يدعم تشغيل الكاميرا. استخدم HTTPS ومتصفحاً حديثاً.";
+          return;
+        }
+
         try {
-          if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
-            throw new Error("المتصفح لا يدعم الوصول المطلوب إلى الكاميرات. استخدم HTTPS ومتصفحاً حديثاً.");
+          if (!navigator.mediaDevices.enumerateDevices) {
+            throw new Error("تعذّر التعرّف على الكاميرات المتاحة.");
           }
 
           const frontStream = await navigator.mediaDevices.getUserMedia({
@@ -381,7 +387,7 @@
           const frontDeviceId = frontStream.getVideoTracks()[0].getSettings().deviceId;
           const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
           const rearCamera = cameras.find(device => device.deviceId && device.deviceId !== frontDeviceId);
-          if (!rearCamera) throw new Error("لم يعثر المتصفح على كاميرا ثانية متاحة.");
+          if (!rearCamera) throw new Error("لم يعثر المتصفح على كاميرا خلفية ثانية.");
 
           const backStream = await navigator.mediaDevices.getUserMedia({
             audio: false,
@@ -392,16 +398,36 @@
           dualBackPlaceholder.hidden = true;
           await dualBackVideo.play();
 
+          startDualBtn.disabled = false;
           stopDualBtn.disabled = false;
           dualCameraStatus.textContent = "الكاميرتان تعملان معاً. يمكنك إيقافهما من الزر أدناه.";
-        } catch (error) {
-          const message = error.name === "NotAllowedError"
-            ? "لم يتم منح إذن استخدام الكاميرا."
-            : error.name === "NotReadableError"
-              ? "الجهاز أو المتصفح لم يسمح بتشغيل الكاميرتين معاً في الوقت نفسه."
-              : error.message || "تعذّر تشغيل الكاميرتين.";
+        } catch (dualError) {
           stopDualCameras();
-          dualCameraStatus.textContent = message;
+          dualCameraStatus.textContent = "تعذّر تشغيل الكاميرتين معاً؛ جارٍ تجربة الكاميرا الخلفية وحدها...";
+          try {
+            const backStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 800 } }
+            });
+            dualStreams.push(backStream);
+            dualBackVideo.srcObject = backStream;
+            dualBackPlaceholder.hidden = true;
+            await dualBackVideo.play();
+            startDualBtn.disabled = false;
+            stopDualBtn.disabled = false;
+            dualCameraStatus.textContent = "تعذّر تشغيل الكاميرتين معاً؛ الكاميرا الخلفية تعمل الآن وحدها.";
+          } catch (backError) {
+            stopDualCameras();
+            startDualBtn.disabled = false;
+            const message = backError.name === "NotAllowedError" || dualError.name === "NotAllowedError"
+              ? "لم يتم منح إذن استخدام الكاميرا. تحقق من أذونات الموقع في المتصفح."
+              : backError.name === "NotFoundError"
+                ? "لم يتم العثور على كاميرا خلفية متاحة."
+                : backError.name === "NotReadableError"
+                  ? "تعذّر تشغيل الكاميرا الخلفية؛ قد تكون مستخدمة من تطبيق آخر."
+                  : "فشل تشغيل الكاميرتين، وكذلك تشغيل الكاميرا الخلفية وحدها. " + (backError.message || "");
+            dualCameraStatus.textContent = message;
+          }
         }
       }
 
