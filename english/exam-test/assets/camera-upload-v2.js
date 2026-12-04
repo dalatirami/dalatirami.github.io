@@ -200,7 +200,7 @@
     const start = document.getElementById("cameraV2Start");
     const capture = document.getElementById("cameraV2Capture");
     const fallback = document.getElementById("cameraV2Fallback");
-    frame.classList.toggle("landscape", !isSelfie);
+    frame.classList.toggle("landscape", !isSelfie && !SEQUENTIAL_DUAL_CAMERA);
     video.classList.toggle("mirror", isSelfie);
     capture.disabled = false;
     capture.textContent = isSelfie
