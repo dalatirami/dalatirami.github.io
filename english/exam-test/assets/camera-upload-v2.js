@@ -98,17 +98,17 @@
         <img id="cameraV2Preview" alt="معاينة الصورة الملتقطة" hidden>
         <div class="camera-v2-placeholder" id="cameraV2Placeholder">
           <strong>التقط صورة واضحة للوثيقة</strong>
-          <span>لن تُرفع أي صورة قبل التقاطها أو اختيارها.</span>
+          <span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>
         </div>
       </div>
       <div class="camera-v2-actions">
-        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">تشغيل الكاميرا</button>
+        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">فتح الكاميرا</button>
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Capture" hidden>التقاط الصورة</button>
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" disabled>إرسال</button>
         <button type="button" class="camera-v2-btn camera-v2-secondary" id="cameraV2Retake" disabled>إعادة التصوير</button>
       </div>
       <div class="camera-v2-progress" id="cameraV2Progress"><span></span></div>
-      <p class="camera-v2-status" id="cameraV2Status" role="status" aria-live="polite">اضغط على تشغيل الكاميرا للبدء.</p>
+      <p class="camera-v2-status" id="cameraV2Status" role="status" aria-live="polite">اضغط على فتح الكاميرا للبدء.</p>
       <div class="camera-v2-fallback" id="cameraV2Fallback">
         <label for="cameraV2File">اختيار صورة من الجهاز</label>
         <input id="cameraV2File" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif">
@@ -177,12 +177,12 @@
     frame.classList.toggle("landscape", !isSelfie);
     video.classList.toggle("mirror", isSelfie);
     placeholder.hidden = false;
-    placeholder.innerHTML = "<strong>جارٍ تشغيل الكاميرا...</strong><span>اسمح للمتصفح باستخدام الكاميرا.</span>";
+    placeholder.innerHTML = "<strong>جارٍ فتح الكاميرا...</strong><span>اسمح للمتصفح باستخدام الكاميرا.</span>";
     start.disabled = true;
     fallback.style.display = "none";
     status("جارٍ طلب إذن الكاميرا...");
     if (!navigator.mediaDevices?.getUserMedia) {
-      cameraFailed("المتصفح لا يدعم تشغيل الكاميرا هنا.");
+      cameraFailed("المتصفح لا يدعم فتح الكاميرا هنا.");
       return;
     }
     try {
@@ -202,7 +202,7 @@
       start.disabled = false;
       status("الكاميرا جاهزة. ضع الصورة داخل الإطار ثم التقطها.", "success");
     } catch (error) {
-      let message = "تعذّر تشغيل الكاميرا.";
+      let message = "تعذّر فتح الكاميرا.";
       if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") message = "لم تمنح إذن الكاميرا.";
       else if (error?.name === "NotFoundError") message = "لم يتم العثور على كاميرا.";
       else if (error?.name === "NotReadableError") message = "الكاميرا مستخدمة من تطبيق آخر.";
@@ -219,7 +219,7 @@
     if (capture) capture.hidden = true;
     if (placeholder) {
       placeholder.hidden = false;
-      placeholder.innerHTML = "<strong>تعذّر تشغيل الكاميرا</strong><span>يمكنك اختيار صورة من جهازك للمتابعة.</span>";
+      placeholder.innerHTML = "<strong>تعذّر فتح الكاميرا</strong><span>يمكنك اختيار صورة من جهازك للمتابعة.</span>";
     }
     const fallback = document.getElementById("cameraV2Fallback");
     if (fallback) fallback.style.display = "block";
@@ -269,7 +269,7 @@
       document.getElementById("cameraV2Capture").hidden = true;
       document.getElementById("cameraV2Retake").hidden = false;
       document.getElementById("cameraV2Start").hidden = true;
-      status("تم الالتقاط. جارٍ رفع الصورة تلقائيًا...", "");
+      status("انتظر ثواني لتثبيت اهتزاز الصورة...", "");
       await uploadCurrentImage();
     }, "image/jpeg", 0.88);
   }
@@ -301,8 +301,6 @@
       uploadSucceeded = true;
       app.uploadedFiles ||= new Set();
       app.uploadedFiles.add(mapping.field);
-      const statusText = "تم رفع الصورة وحفظ سجلها بنجاح. يمكنك إعادة التصوير؛ ستبقى النسخة السابقة محفوظة.";
-      status(statusText, "success");
       if (send) { send.hidden = false; send.disabled = false; }
       if (retake) { retake.hidden = false; retake.disabled = false; }
     } catch (error) {
@@ -318,17 +316,83 @@
   async function runSendAnimation() {
     if (!uploadSucceeded || busy) return;
     busy = true;
+
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
-    const progress = document.getElementById("cameraV2Progress");
-    const bar = progress.querySelector("span");
-    send.disabled = true;
-    retake.disabled = true;
-    progress.style.display = "block";
-    requestAnimationFrame(() => { bar.style.width = "100%"; });
-    status("محاكاة تحليل الصورة لمدة 3 ثوانٍ — لا يجري تحليل آلي فعلي.", "");
+    const panel = document.getElementById("cameraV2Panel");
+    const scanning = document.getElementById("kycScanningUI");
+    const mapping = currentMapping();
+
+    if (!scanning) {
+      busy = false;
+      status("تعذّر عرض واجهة محاكاة الفحص.", "error");
+      return;
+    }
+
+    if (send) send.disabled = true;
+    if (retake) retake.disabled = true;
+
+    // Reuse the original exam's scanning interface and visual effects.
+    const displayName = typeof app.getDocumentDisplayName === "function"
+      ? app.getDocumentDisplayName()
+      : (mapping?.type === "national_id" ? "بطاقة الهوية" : mapping?.type === "passport" ? "جواز السفر" : "الوثيقة");
+
+    const badgeText = scanning.querySelector(".kyc-scan-badge span");
+    const title = document.getElementById("kycScanTitle");
+    const subtitle = document.getElementById("kycScanSubtitle");
+    const scanImage = document.getElementById("kycScanDocImg");
+    const scanFallback = document.getElementById("kycScanDocFallback");
+    const scanFallbackName = document.getElementById("kycScanFallbackName");
+    const description = scanning.querySelector(".kyc-scan-desc");
+    const securityNote = scanning.querySelector(".kyc-scan-security-note span");
+
+    if (badgeText) badgeText.textContent = "محاكاة الفحص الآمن";
+    if (title) title.textContent = "جارٍ فحص " + displayName + "...";
+    if (subtitle) subtitle.textContent = mapping?.label || "";
+
+    if (currentBlob?.type?.startsWith("image/") && currentPreviewUrl) {
+      if (scanImage) {
+        scanImage.src = currentPreviewUrl;
+        scanImage.style.display = "block";
+      }
+      if (scanFallback) scanFallback.style.display = "none";
+    } else {
+      if (scanImage) scanImage.style.display = "none";
+      if (scanFallback) scanFallback.style.display = "flex";
+      if (scanFallbackName) scanFallbackName.textContent = currentBlob?.name || "الصورة الملتقطة";
+    }
+
+    if (description) {
+      description.textContent = "هذه محاكاة مرئية لمرحلة فحص الوثيقة بعد اكتمال رفع الصورة، ولا يجري خلالها تحليل آلي فعلي.";
+    }
+    if (securityNote) {
+      securityNote.textContent = "خصوصيتك مهمة لنا. يتم رفع الصورة عبر اتصال آمن.";
+    }
+
+    const hideSelectors = [
+      "#kycDropzone",
+      "#substepBtn",
+      ".kyc-tips-row",
+      ".kyc-guidance-card",
+      "#substepStatus",
+      "#kycExampleImageContainer",
+      "#kycVideoContainer"
+    ];
+    hideSelectors.forEach((selector) => {
+      const node = document.querySelector(selector);
+      if (node) node.style.display = "none";
+    });
+
+    if (panel) panel.style.display = "none";
+    scanning.style.display = "flex";
+    try {
+      scanning.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (_) {}
+
+    // Keep the legacy scan animation duration and then continue to the next step.
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    status("انتهت المحاكاة. تم حفظ الصورة ويمكنك المتابعة.", "success");
+
+    scanning.style.display = "none";
     busy = false;
     advanceStep();
   }
@@ -365,14 +429,14 @@
       document.getElementById("cameraV2Send").disabled = true;
       document.getElementById("cameraV2Fallback").style.display = "none";
       document.getElementById("cameraV2Placeholder").hidden = false;
-      document.getElementById("cameraV2Placeholder").innerHTML = "<strong>التقط صورة واضحة للوثيقة</strong><span>لن تُرفع أي صورة قبل التقاطها أو اختيارها.</span>";
+      document.getElementById("cameraV2Placeholder").innerHTML = "<strong>التقط صورة واضحة للوثيقة</strong><span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>";
       if (app.uploadedFiles?.has(mapping.field)) {
         uploadSucceeded = true;
         document.getElementById("cameraV2Send").hidden = false;
         document.getElementById("cameraV2Send").disabled = false;
         status("سبق رفع هذه الوثيقة. يمكنك المتابعة أو التقاط صورة جديدة.", "success");
       } else {
-        status("اضغط على تشغيل الكاميرا للبدء.");
+        status("اضغط على فتح الكاميرا للبدء.");
       }
     }
     const dropzone = document.getElementById("kycDropzone");
