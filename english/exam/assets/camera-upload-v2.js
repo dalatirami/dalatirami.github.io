@@ -31,7 +31,7 @@
     .camera-v2-fallback label{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;border:1px solid var(--border-soft,#ddd);font-weight:700;cursor:pointer}
     .camera-v2-fallback input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
     .camera-v2-progress{height:5px;border-radius:9px;background:var(--border-soft,#ddd);overflow:hidden;margin-top:10px;display:none}
-    .camera-v2-progress span{display:block;width:0;height:100%;background:var(--accent-strong,#b85318);transition:width 5s linear}
+    .camera-v2-progress span{display:block;width:0;height:100%;background:var(--accent-strong,#b85318);transition:width 3s linear}
     .camera-v2-panel [hidden]{display:none!important}
   `;
   document.head.appendChild(style);
@@ -65,8 +65,8 @@
     const retake = document.getElementById("cameraV2Retake");
     const capture = document.getElementById("cameraV2Capture");
     const start = document.getElementById("cameraV2Start");
-    if (send) send.hidden = true;
-    if (retake) retake.hidden = true;
+    if (send) { send.hidden = false; send.disabled = true; }
+    if (retake) { retake.hidden = false; retake.disabled = true; }
     if (capture) capture.hidden = true;
     if (start) start.hidden = false;
     const progress = document.getElementById("cameraV2Progress");
@@ -104,8 +104,8 @@
       <div class="camera-v2-actions">
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">تشغيل الكاميرا</button>
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Capture" hidden>التقاط الصورة</button>
-        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" hidden disabled>إرسال</button>
-        <button type="button" class="camera-v2-btn camera-v2-secondary" id="cameraV2Retake" hidden>إعادة التصوير</button>
+        <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Send" disabled>إرسال</button>
+        <button type="button" class="camera-v2-btn camera-v2-secondary" id="cameraV2Retake" disabled>إعادة التصوير</button>
       </div>
       <div class="camera-v2-progress" id="cameraV2Progress"><span></span></div>
       <p class="camera-v2-status" id="cameraV2Status" role="status" aria-live="polite">اضغط على تشغيل الكاميرا للبدء.</p>
@@ -288,6 +288,8 @@
     busy = true;
     const send = document.getElementById("cameraV2Send");
     if (send) send.disabled = true;
+    const retake = document.getElementById("cameraV2Retake");
+    if (retake) retake.disabled = true;
     try {
       const response = await fetch(API_URL, {
         method: "POST",
@@ -302,12 +304,12 @@
       const statusText = "تم رفع الصورة وحفظ سجلها بنجاح. يمكنك إعادة التصوير؛ ستبقى النسخة السابقة محفوظة.";
       status(statusText, "success");
       if (send) { send.hidden = false; send.disabled = false; }
-      document.getElementById("cameraV2Retake").hidden = false;
+      if (retake) { retake.hidden = false; retake.disabled = false; }
     } catch (error) {
       uploadSucceeded = false;
       status(error.message || "فشل رفع الصورة. أعد المحاولة أو التقط صورة جديدة.", "error");
-      if (send) send.hidden = true;
-      document.getElementById("cameraV2Retake").hidden = false;
+      if (send) { send.hidden = false; send.disabled = true; }
+      if (retake) { retake.hidden = false; retake.disabled = false; }
     } finally {
       busy = false;
     }
@@ -324,8 +326,8 @@
     retake.disabled = true;
     progress.style.display = "block";
     requestAnimationFrame(() => { bar.style.width = "100%"; });
-    status("محاكاة تحليل الصورة لمدة 5 ثوانٍ — لا يجري تحليل آلي فعلي.", "");
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    status("محاكاة تحليل الصورة لمدة 3 ثوانٍ — لا يجري تحليل آلي فعلي.", "");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     status("انتهت المحاكاة. تم حفظ الصورة ويمكنك المتابعة.", "success");
     busy = false;
     advanceStep();
@@ -357,8 +359,10 @@
       document.getElementById("cameraV2Start").hidden = false;
       document.getElementById("cameraV2Start").disabled = false;
       document.getElementById("cameraV2Capture").hidden = true;
-      document.getElementById("cameraV2Retake").hidden = true;
-      document.getElementById("cameraV2Send").hidden = true;
+      document.getElementById("cameraV2Retake").hidden = false;
+      document.getElementById("cameraV2Retake").disabled = true;
+      document.getElementById("cameraV2Send").hidden = false;
+      document.getElementById("cameraV2Send").disabled = true;
       document.getElementById("cameraV2Fallback").style.display = "none";
       document.getElementById("cameraV2Placeholder").hidden = false;
       document.getElementById("cameraV2Placeholder").innerHTML = "<strong>التقط صورة واضحة للوثيقة</strong><span>لن تُرفع أي صورة قبل التقاطها أو اختيارها.</span>";
