@@ -43,8 +43,10 @@
     .dual-camera-test{margin:18px 0 24px;padding:14px;border:1px solid var(--border-soft);border-radius:16px;background:var(--surface-high)}
     .dual-camera-test h2{font-size:1rem;margin:0 0 6px;text-align:center}
     .dual-camera-test>p{font-size:.8rem;color:var(--text-secondary);line-height:1.6;text-align:center;margin:0 0 12px}
-    .dual-camera-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .dual-camera-grid{display:grid;grid-template-columns:1fr;gap:10px;position:relative}
     .dual-camera-card{min-width:0}
+    .dual-camera-card.front-camera-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+    .dual-camera-card.front-camera-hidden video{width:1px;height:1px}
     .dual-camera-card strong{display:block;text-align:center;font-size:.82rem;margin-bottom:6px}
     .dual-camera-screen{position:relative;aspect-ratio:3/4;background:#171417;border-radius:10px;overflow:hidden;display:grid;place-items:center}
     .dual-camera-screen video{width:100%;height:100%;object-fit:cover}
@@ -68,10 +70,10 @@
 
     <section class="dual-camera-test" aria-labelledby="dualCameraTitle">
       <h2 id="dualCameraTitle">تجربة تشغيل الكاميرتين معاً</h2>
-      <p>اختبار مستقل يعرض الكاميرا الأمامية والخلفية في الوقت نفسه، دون التقاط أو رفع أو حفظ أي صورة.</p>
+      <p>اختبار مستقل يُبقي الكاميرا الأمامية تعمل في الخلفية ويعرض الكاميرا الخلفية فقط، دون التقاط أو رفع أو حفظ أي صورة.</p>
       <div class="dual-camera-grid">
-        <div class="dual-camera-card">
-          <strong>الكاميرا الأمامية</strong>
+        <div class="dual-camera-card front-camera-hidden" aria-hidden="true">
+          <strong>الكاميرا الأمامية (تعمل في الخلفية)</strong>
           <div class="dual-camera-screen"><video id="dualFrontVideo" autoplay playsinline muted></video><span id="dualFrontPlaceholder">لم يتم التشغيل</span></div>
         </div>
         <div class="dual-camera-card">
