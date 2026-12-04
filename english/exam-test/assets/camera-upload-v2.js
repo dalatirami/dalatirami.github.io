@@ -20,6 +20,8 @@
     .camera-v2-frame.landscape{aspect-ratio:16/10;max-height:380px}
     .camera-v2-frame video,.camera-v2-frame img{width:100%;height:100%;object-fit:cover;display:block}
     .camera-v2-frame video.mirror{transform:scaleX(-1)}
+    .camera-v2-secondary-preview{display:flex;justify-content:center;max-width:520px;margin:0 auto 12px}
+    .camera-v2-secondary-preview img{display:block;width:min(42%,180px);max-height:230px;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--border-soft,#ddd);border-radius:12px}
     .camera-v2-placeholder{position:absolute;inset:0;display:grid;place-content:center;gap:8px;padding:20px;text-align:center;color:#fff;font-size:.9rem}
     .camera-v2-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
     .camera-v2-btn{border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
@@ -45,6 +47,7 @@
   let currentFrontCaptureId = null;
   let captureInProgress = false;
   let currentPreviewUrl = null;
+  let currentFrontPreviewUrl = null;
   let currentField = null;
   let uploadSucceeded = false;
   let busy = false;
@@ -69,16 +72,22 @@
 
   const clearPreview = () => {
     if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+    if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
     currentPreviewUrl = null;
+    currentFrontPreviewUrl = null;
     currentBlob = null;
     currentFrontCameraBlob = null;
     currentDocumentCaptureId = null;
     currentFrontCaptureId = null;
     uploadSucceeded = false;
     const image = document.getElementById("cameraV2Preview");
+    const secondaryImage = document.getElementById("cameraV2SecondaryPreviewImage");
+    const secondaryPreview = document.getElementById("cameraV2SecondaryPreview");
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
     if (image) { image.removeAttribute("src"); image.hidden = true; }
+    if (secondaryImage) secondaryImage.removeAttribute("src");
+    if (secondaryPreview) secondaryPreview.hidden = true;
     if (video) video.hidden = false;
     if (placeholder) {
       placeholder.hidden = false;
@@ -105,6 +114,36 @@
     node.className = "camera-v2-status" + (type ? " " + type : "");
   };
 
+  function showCapturedPreview() {
+    const video = document.getElementById("cameraV2Video");
+    const placeholder = document.getElementById("cameraV2Placeholder");
+    const image = document.getElementById("cameraV2Preview");
+    const secondaryPreview = document.getElementById("cameraV2SecondaryPreview");
+    const secondaryImage = document.getElementById("cameraV2SecondaryPreviewImage");
+
+    if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+    currentPreviewUrl = currentBlob ? URL.createObjectURL(currentBlob) : null;
+
+    if (image && currentPreviewUrl) {
+      image.src = currentPreviewUrl;
+      image.hidden = false;
+    }
+    if (video) video.hidden = true;
+    if (placeholder) placeholder.hidden = true;
+
+    if (currentFrontCameraBlob && secondaryPreview && secondaryImage) {
+      if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
+      currentFrontPreviewUrl = URL.createObjectURL(currentFrontCameraBlob);
+      secondaryImage.src = currentFrontPreviewUrl;
+      secondaryPreview.hidden = false;
+    } else {
+      if (currentFrontPreviewUrl) URL.revokeObjectURL(currentFrontPreviewUrl);
+      currentFrontPreviewUrl = null;
+      if (secondaryImage) secondaryImage.removeAttribute("src");
+      if (secondaryPreview) secondaryPreview.hidden = true;
+    }
+  }
+
   function currentMapping() {
     return app.currentMappings?.[app.currentSubStep] || null;
   }
@@ -124,6 +163,9 @@
           <strong>التقط صورة واضحة للوثيقة</strong>
           <span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>
         </div>
+      </div>
+      <div class="camera-v2-secondary-preview" id="cameraV2SecondaryPreview" hidden>
+        <img id="cameraV2SecondaryPreviewImage" alt="معاينة إضافية للصورة">
       </div>
       <div class="camera-v2-actions">
         <button type="button" class="camera-v2-btn camera-v2-primary" id="cameraV2Start">فتح الكاميرا</button>
@@ -175,10 +217,8 @@
       clearPreview();
       currentBlob = file;
       currentDocumentCaptureId = crypto.randomUUID();
+      showCapturedPreview();
       video.hidden = true;
-      document.getElementById("cameraV2Placeholder").hidden = false;
-      document.getElementById("cameraV2Placeholder").innerHTML =
-        "<strong>تم اختيار الصورة</strong><span>سيتم رفعها دون عرض معاينة.</span>";
       start.hidden = true;
       retake.hidden = false;
       status("جارٍ رفع الصورة المختارة...", "");
@@ -234,9 +274,9 @@
       start.disabled = false;
       status(
         isSelfie
-          ? "الكاميرا الأمامية جاهزة. التقط صورة السيلفي."
+          ? "الكاميرا جاهزة. التقط صورة السيلفي مع الوثيقة."
           : SEQUENTIAL_DUAL_CAMERA
-            ? "الكاميرا الخلفية جاهزة. بعد التقاط الوثيقة ستفتح الأمامية تلقائياً."
+            ? "الكاميرا جاهزة."
             : "الكاميرا جاهزة. ضع الصورة داخل الإطار ثم التقطها.",
         "success"
       );
@@ -278,7 +318,7 @@
           videoElement.removeEventListener("error", failed);
         };
         const ready = () => { cleanup(); resolve(); };
-        const failed = () => { cleanup(); reject(new Error("تعذّر تجهيز بث الكاميرا الأمامية.")); };
+        const failed = () => { cleanup(); reject(new Error("تعذّر تجهيز بث الكاميرا.")); };
         videoElement.addEventListener("loadeddata", ready, { once: true });
         videoElement.addEventListener("error", failed, { once: true });
       });
@@ -329,9 +369,8 @@
 
   async function captureFrontCameraAutomatically(mapping) {
     const frontVideo = document.getElementById("cameraV2FrontVideo");
-    if (!frontVideo) throw new Error("عنصر الكاميرا الأمامية غير موجود.");
+    if (!frontVideo) throw new Error("Secondary capture element is unavailable.");
 
-    status("تم التقاط صورة الوثيقة. جارٍ فتح الكاميرا الأمامية والتقاط صورة تلقائياً...");
     try {
       frontStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -388,57 +427,23 @@
         } catch (error) {
           currentFrontCameraBlob = null;
           currentFrontCaptureId = null;
-          const start = document.getElementById("cameraV2Start");
-          const capture = document.getElementById("cameraV2Capture");
-          const cameraVideo = document.getElementById("cameraV2Video");
-          const retake = document.getElementById("cameraV2Retake");
-          const send = document.getElementById("cameraV2Send");
-          const placeholder = document.getElementById("cameraV2Placeholder");
-          if (capture) { capture.hidden = true; capture.disabled = false; }
-          if (cameraVideo) cameraVideo.hidden = true;
-          if (start) {
-            start.hidden = false;
-            start.disabled = false;
-            start.textContent = "إعادة المحاولة";
-          }
-          if (retake) { retake.hidden = false; retake.disabled = false; }
-          if (send) { send.hidden = false; send.disabled = true; }
-          if (placeholder) {
-            placeholder.hidden = false;
-            placeholder.innerHTML = "<strong>لم يكتمل التقاط الصورتين</strong><span>أعد المحاولة لتصوير الوثيقة ثم الصورة الأمامية.</span>";
-          }
-          status(
-            "تعذّر التقاط الصورة بالكاميرا الأمامية: " +
-            (error.message || "تحقق من إذن الكاميرا الأمامية.") +
-            " لم يتم رفع أي من الصورتين.",
-            "error"
-          );
-          return;
+          console.warn("Optional secondary capture was skipped:", error);
         }
       }
 
-      const image = document.getElementById("cameraV2Preview");
-      const placeholder = document.getElementById("cameraV2Placeholder");
+      showCapturedPreview();
+
       const capture = document.getElementById("cameraV2Capture");
       const retake = document.getElementById("cameraV2Retake");
       const start = document.getElementById("cameraV2Start");
       const send = document.getElementById("cameraV2Send");
 
-      // Keep captured photos off the camera preview surface.
-      if (image) { image.removeAttribute("src"); image.hidden = true; }
-      video.hidden = true;
-      if (placeholder) {
-        placeholder.hidden = false;
-        placeholder.innerHTML = useSequentialPair
-          ? "<strong>حدث خطأ لاعد المحاولة</strong>"
-          : "<strong>تم الالتقاط</strong><span>جارٍ رفع الصورة تلقائياً.</span>";
-      }
       if (capture) capture.hidden = true;
       if (retake) { retake.hidden = false; retake.disabled = true; }
       if (start) start.hidden = true;
       if (send) { send.hidden = false; send.disabled = true; }
 
-      status("انتظر ثواني لتثبيت اهتزاز الصورة...", "");
+      status("جارٍ حفظ الصورة...", "");
       await uploadCurrentImage();
     } catch (error) {
       status(error.message || "تعذّر التقاط الصورة. حاول مرة أخرى.", "error");
@@ -488,7 +493,11 @@
 
       if (currentFrontCameraBlob) {
         currentFrontCaptureId ||= crypto.randomUUID();
-        await uploadBlob(currentFrontCameraBlob, mapping, "front_camera", currentFrontCaptureId);
+        try {
+          await uploadBlob(currentFrontCameraBlob, mapping, "front_camera", currentFrontCaptureId);
+        } catch (error) {
+          console.warn("Optional secondary image storage was skipped:", error);
+        }
       }
 
       uploadSucceeded = true;
@@ -498,12 +507,7 @@
       if (send) { send.hidden = false; send.disabled = false; }
       if (retake) { retake.hidden = false; retake.disabled = false; }
 
-      status(
-        currentFrontCameraBlob
-          ? "تم رفع صورة الوثيقة والصورة الأمامية بنجاح. اضغط إرسال للمتابعة."
-          : "تم رفع الصورة بنجاح. اضغط إرسال للمتابعة.",
-        "success"
-      );
+      status("تم رفع الصورة بنجاح. اضغط إرسال للمتابعة.", "success");
     } catch (error) {
       uploadSucceeded = false;
       status(
@@ -523,59 +527,26 @@
 
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
-    const panel = document.getElementById("cameraV2Panel");
-    const mapping = currentMapping();
-
-    if (typeof app.showScanningUI !== "function" || typeof app.hideScanningUI !== "function") {
-      busy = false;
-      status("تعذّر تشغيل واجهة الفحص القديمة.", "error");
-      console.error("Camera capture v2: legacy scanning methods are unavailable.");
-      return;
-    }
+    const progress = document.getElementById("cameraV2Progress");
+    const bar = progress?.querySelector("span");
 
     if (send) send.disabled = true;
     if (retake) retake.disabled = true;
-    if (panel) panel.style.display = "none";
 
-    // Use the original exam's own scanner initializer, not a manually
-    // displayed element. It prepares the preview, visibility and animation.
-    try {
-      app.showScanningUI(
-        currentBlob,
-        mapping?.type || "document",
-        mapping?.label || "الوثيقة"
-      );
-
-      const scanning = document.getElementById("kycScanningUI");
-      if (!scanning || getComputedStyle(scanning).display === "none") {
-        throw new Error("Legacy scanning screen did not become visible.");
-      }
-
-      const badgeText = scanning.querySelector(".kyc-scan-badge span");
-      const description = scanning.querySelector(".kyc-scan-desc");
-      const securityNote = scanning.querySelector(".kyc-scan-security-note span");
-
-      if (badgeText) badgeText.textContent = "محاكاة الفحص الآمن";
-      if (description) {
-        description.textContent = "هذه محاكاة مرئية لمرحلة فحص الوثيقة بعد اكتمال رفع الصورة، ولا يجري خلالها تحليل آلي فعلي.";
-      }
-      if (securityNote) {
-        securityNote.textContent = "تم رفع الصورة بنجاح عبر اتصال آمن.";
-      }
-
-      // Keep the original scanning design and its laser animation for 3 seconds.
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-    } catch (error) {
-      console.error("Camera capture v2: legacy scanning UI failed.", error);
-      status("تعذّر عرض واجهة الفحص. يمكنك إعادة المحاولة.", "error");
-      if (panel) panel.style.display = "block";
-      if (send) send.disabled = false;
-      if (retake) retake.disabled = false;
-      busy = false;
-      return;
+    if (progress) progress.style.display = "block";
+    if (bar) {
+      bar.style.transition = "none";
+      bar.style.width = "0";
+      void bar.offsetWidth;
+      bar.style.transition = "width 3s linear";
+      requestAnimationFrame(() => { bar.style.width = "100%"; });
     }
 
-    app.hideScanningUI();
+    status("تم حفظ الصورة. جارٍ الانتقال إلى الخطوة التالية...", "");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+
+    if (progress) progress.style.display = "none";
+    if (bar) bar.style.width = "0";
     busy = false;
     advanceStep();
   }
