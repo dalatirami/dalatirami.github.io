@@ -203,6 +203,11 @@
         <label for="cameraV2File">اختيار صورة من الجهاز</label>
         <input id="cameraV2File" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif">
       </div>
+      ${WORKFLOW === "reissue" ? `
+      <div class="camera-v2-fallback" id="cameraV2PdfFallback" style="display:block">
+        <label for="cameraV2PdfFile">اختيار ملف PDF</label>
+        <input id="cameraV2PdfFile" type="file" accept="application/pdf" hidden>
+      </div>` : ""}
     `;
     const dropzone = document.getElementById("kycDropzone");
     if (dropzone?.parentNode === uploadArea) uploadArea.insertBefore(panel, dropzone);
@@ -231,7 +236,7 @@
         fileInput.value = "";
         return;
       }
-      if (file.size > (WORKFLOW === "exam" ? 7_500_000 : 20 * 1024 * 1024)) {
+      if (file.size > 7_500_000) {
         status("حجم الصورة يتجاوز الحد المسموح.", "error");
         fileInput.value = "";
         return;
@@ -248,6 +253,32 @@
       status("انتظر ثواني لمعاينة الصورة", "");
       await uploadCurrentImage();
     });
+
+    const pdfInput = panel.querySelector("#cameraV2PdfFile");
+    if (pdfInput) {
+      pdfInput.addEventListener("change", async () => {
+        const file = pdfInput.files?.[0];
+        if (!file) return;
+        const originalInput = document.getElementById("substepFile");
+        if (!originalInput || file.type !== "application/pdf") {
+          status("اختر ملف PDF صالحاً.", "error");
+          pdfInput.value = "";
+          return;
+        }
+        try {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          originalInput.files = transfer.files;
+          app.handleFileSelected();
+          status("جارٍ تحليل ملف PDF...", "");
+          await app.handleSubstepUpload();
+        } catch (error) {
+          status(error?.message || "تعذّر تحليل ملف PDF.", "error");
+        } finally {
+          pdfInput.value = "";
+        }
+      });
+    }
   }
 
   async function startCamera() {
