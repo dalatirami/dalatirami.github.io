@@ -378,7 +378,14 @@
     if (oldButton) oldButton.style.display = "none";
     if (scanning) scanning.style.display = "none";
     const panel = document.getElementById("cameraV2Panel");
-    if (panel) panel.style.display = "block";
+    const selfieInstructions = document.getElementById("selfieInstructionsPage");
+    const instructionsOpen = Boolean(selfieInstructions && getComputedStyle(selfieInstructions).display !== "none");
+    if (panel) panel.style.display = instructionsOpen ? "none" : "block";
+    const continueButton = document.getElementById("selfieInstructionsContinue");
+    if (continueButton && !continueButton.dataset.cameraV2Bound) {
+      continueButton.dataset.cameraV2Bound = "true";
+      continueButton.addEventListener("click", () => setTimeout(refreshForStep, 0));
+    }
   }
 
   const originalShowSubStep = app.showSubStep.bind(app);
