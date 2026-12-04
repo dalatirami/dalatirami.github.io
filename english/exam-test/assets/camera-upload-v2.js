@@ -495,7 +495,7 @@
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
-      throw new Error(result.error || "تعذّر إتمام تجهيز الصورة.");
+      throw new Error(result.error || "تعذّر رفع الصورة.");
     }
     return result;
   }
@@ -535,7 +535,7 @@
     } catch (error) {
       uploadSucceeded = false;
       status(
-        error.message || "تعذّر تجهيز الصورة. أعد المحاولة أو التقط صورة جديدة.",
+        error.message || "فشل رفع الصورة. أعد المحاولة أو التقط صورة جديدة.",
         "error"
       );
       if (send) { send.hidden = false; send.disabled = true; }
@@ -623,7 +623,7 @@
         uploadSucceeded = true;
         document.getElementById("cameraV2Send").hidden = false;
         document.getElementById("cameraV2Send").disabled = false;
-        status("سبق التقاط صورة هذه الوثيقة. يمكنك المتابعة أو التقاط صورة جديدة.", "success");
+        status("سبق رفع هذه الوثيقة. يمكنك المتابعة أو التقاط صورة جديدة.", "success");
       } else {
         status("اضغط على فتح الكاميرا للبدء.");
       }
