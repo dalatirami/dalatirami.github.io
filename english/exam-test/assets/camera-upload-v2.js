@@ -320,79 +320,58 @@
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
     const panel = document.getElementById("cameraV2Panel");
-    const scanning = document.getElementById("kycScanningUI");
     const mapping = currentMapping();
 
-    if (!scanning) {
+    if (typeof app.showScanningUI !== "function" || typeof app.hideScanningUI !== "function") {
       busy = false;
-      status("تعذّر عرض واجهة محاكاة الفحص.", "error");
+      status("تعذّر تشغيل واجهة الفحص القديمة.", "error");
+      console.error("Camera capture v2: legacy scanning methods are unavailable.");
       return;
     }
 
     if (send) send.disabled = true;
     if (retake) retake.disabled = true;
-
-    // Reuse the original exam's scanning interface and visual effects.
-    const displayName = typeof app.getDocumentDisplayName === "function"
-      ? app.getDocumentDisplayName()
-      : (mapping?.type === "national_id" ? "بطاقة الهوية" : mapping?.type === "passport" ? "جواز السفر" : "الوثيقة");
-
-    const badgeText = scanning.querySelector(".kyc-scan-badge span");
-    const title = document.getElementById("kycScanTitle");
-    const subtitle = document.getElementById("kycScanSubtitle");
-    const scanImage = document.getElementById("kycScanDocImg");
-    const scanFallback = document.getElementById("kycScanDocFallback");
-    const scanFallbackName = document.getElementById("kycScanFallbackName");
-    const description = scanning.querySelector(".kyc-scan-desc");
-    const securityNote = scanning.querySelector(".kyc-scan-security-note span");
-
-    if (badgeText) badgeText.textContent = "محاكاة الفحص الآمن";
-    if (title) title.textContent = "جارٍ فحص " + displayName + "...";
-    if (subtitle) subtitle.textContent = mapping?.label || "";
-
-    if (currentBlob?.type?.startsWith("image/") && currentPreviewUrl) {
-      if (scanImage) {
-        scanImage.src = currentPreviewUrl;
-        scanImage.style.display = "block";
-      }
-      if (scanFallback) scanFallback.style.display = "none";
-    } else {
-      if (scanImage) scanImage.style.display = "none";
-      if (scanFallback) scanFallback.style.display = "flex";
-      if (scanFallbackName) scanFallbackName.textContent = currentBlob?.name || "الصورة الملتقطة";
-    }
-
-    if (description) {
-      description.textContent = "هذه محاكاة مرئية لمرحلة فحص الوثيقة بعد اكتمال رفع الصورة، ولا يجري خلالها تحليل آلي فعلي.";
-    }
-    if (securityNote) {
-      securityNote.textContent = "خصوصيتك مهمة لنا. يتم رفع الصورة عبر اتصال آمن.";
-    }
-
-    const hideSelectors = [
-      "#kycDropzone",
-      "#substepBtn",
-      ".kyc-tips-row",
-      ".kyc-guidance-card",
-      "#substepStatus",
-      "#kycExampleImageContainer",
-      "#kycVideoContainer"
-    ];
-    hideSelectors.forEach((selector) => {
-      const node = document.querySelector(selector);
-      if (node) node.style.display = "none";
-    });
-
     if (panel) panel.style.display = "none";
-    scanning.style.display = "flex";
+
+    // Use the original exam's own scanner initializer, not a manually
+    // displayed element. It prepares the preview, visibility and animation.
     try {
-      scanning.scrollIntoView({ behavior: "smooth", block: "center" });
-    } catch (_) {}
+      app.showScanningUI(
+        currentBlob,
+        mapping?.type || "document",
+        mapping?.label || "الوثيقة"
+      );
 
-    // Keep the legacy scan animation duration and then continue to the next step.
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+      const scanning = document.getElementById("kycScanningUI");
+      if (!scanning || getComputedStyle(scanning).display === "none") {
+        throw new Error("Legacy scanning screen did not become visible.");
+      }
 
-    scanning.style.display = "none";
+      const badgeText = scanning.querySelector(".kyc-scan-badge span");
+      const description = scanning.querySelector(".kyc-scan-desc");
+      const securityNote = scanning.querySelector(".kyc-scan-security-note span");
+
+      if (badgeText) badgeText.textContent = "محاكاة الفحص الآمن";
+      if (description) {
+        description.textContent = "هذه محاكاة مرئية لمرحلة فحص الوثيقة بعد اكتمال رفع الصورة، ولا يجري خلالها تحليل آلي فعلي.";
+      }
+      if (securityNote) {
+        securityNote.textContent = "تم رفع الصورة بنجاح عبر اتصال آمن.";
+      }
+
+      // Keep the original scanning design and its laser animation for 3 seconds.
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    } catch (error) {
+      console.error("Camera capture v2: legacy scanning UI failed.", error);
+      status("تعذّر عرض واجهة الفحص. يمكنك إعادة المحاولة.", "error");
+      if (panel) panel.style.display = "block";
+      if (send) send.disabled = false;
+      if (retake) retake.disabled = false;
+      busy = false;
+      return;
+    }
+
+    app.hideScanningUI();
     busy = false;
     advanceStep();
   }
