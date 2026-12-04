@@ -1,52 +1,283 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="theme-color" content="#32152f">
-  <title>تجربة التصوير والتحقق</title>
+  <title>اختبار الكاميرا | Dalati English</title>
   <style>
-    :root { --brand:#32152f; --accent:#d97745; --bg:#f6f3f5; --card:#fff; --text:#241d23; --muted:#766d75; --border:#e7e0e6; --success:#24784b; --danger:#b42318; }
-    * { box-sizing:border-box; } body { margin:0; min-height:100vh; padding:28px 16px; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
-    .wrap { width:min(100%,560px); margin:0 auto; } .card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:22px; box-shadow:0 8px 30px rgba(50,21,47,.06); }
-    h1 { margin:0 0 8px; font-size:1.45rem; color:var(--brand); } .intro { margin:0 0 22px; color:var(--muted); line-height:1.7; } .field-label { display:block; font-weight:700; margin:0 0 9px; }
-    .modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; } button,.upload-label { border:0; border-radius:12px; padding:13px 16px; font:inherit; font-weight:700; cursor:pointer; transition:.15s ease; } button:disabled { opacity:.5; cursor:not-allowed; }
-    .mode { background:#f5f0f4; color:var(--brand); border:1px solid var(--border); } .mode.active { background:var(--brand); color:white; border-color:var(--brand); } .primary { background:var(--accent); color:white; width:100%; } .secondary { background:white; color:var(--brand); border:1px solid var(--border); width:100%; } .danger { background:#fff1f0; color:var(--danger); width:100%; }
-    .camera-frame { width:100%; display:grid; place-items:center; background:#171417; border-radius:16px; overflow:hidden; min-height:220px; margin-bottom:14px; position:relative; } .camera-frame.portrait { aspect-ratio:3/4; max-height:520px; } .camera-frame.landscape { aspect-ratio:16/10; max-height:380px; }
-    video,#preview { display:block; width:100%; height:100%; object-fit:cover; background:#171417; } video { position:absolute; inset:0; } video.mirror { transform:scaleX(-1); } #preview { object-fit:contain; }
-    .placeholder { color:#eee; text-align:center; padding:24px; line-height:1.7; z-index:1; } .placeholder strong { display:block; font-size:1.1rem; margin-bottom:5px; }
-    .status { min-height:25px; margin:10px 0 14px; color:var(--muted); font-size:.9rem; line-height:1.6; } .status.error { color:var(--danger); } .status.ok { color:var(--success); } .actions { display:grid; gap:10px; } .hidden { display:none !important; }
-    .hint { margin-top:16px; padding:12px 14px; border-radius:12px; background:#faf7f9; color:var(--muted); font-size:.85rem; line-height:1.7; } input[type=file] { display:none; } .meta { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:.8rem; margin-top:8px; }
-    @media (max-width:420px) { body { padding:16px 10px; } .card { padding:16px; border-radius:16px; } h1 { font-size:1.25rem; } }
+    :root{--brand:#32152f;--accent:#b85318;--bg:#f7f5f7;--card:#fff;--text:#282128;--muted:#716873;--border:#e5dfe5}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:22px 14px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+    .wrap{width:min(100%,560px);margin:0 auto}
+    .panel{padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+    h1{margin:0 0 7px;color:var(--brand);font-size:1.35rem}
+    .intro{margin:0 0 18px;color:var(--muted);line-height:1.7;font-size:.94rem}
+    .mode-label{display:block;margin:0 0 8px;font-weight:700}
+    .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    button,.file-label{min-height:44px;padding:10px 14px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .mode{background:#f1edf1;color:var(--brand);border:1px solid var(--border)}
+    .mode.active,.primary{background:var(--brand);color:#fff}
+    .secondary{background:#f3eff3;color:var(--brand);border:1px solid var(--border)}
+    .frame{position:relative;width:100%;max-width:520px;margin:0 auto 12px;overflow:hidden;border-radius:12px;background:#171417;display:grid;place-items:center;aspect-ratio:3/4;max-height:520px}
+    .frame.landscape{aspect-ratio:16/10;max-height:380px}
+    .frame video,.frame img{width:100%;height:100%;object-fit:cover;display:block}
+    .frame video{position:absolute;inset:0}
+    .frame video.mirror{transform:scaleX(-1)}
+    .frame img{object-fit:contain}
+    .placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;color:#fff;font-size:.9rem;line-height:1.6}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    .actions button{flex:1 1 140px}
+    .status{margin:10px 0 0;text-align:center;font-size:.86rem;color:var(--muted);min-height:1.5em;line-height:1.6}
+    .status.error{color:#b42318}.status.success{color:#16834a}
+    .progress{height:5px;border-radius:9px;background:var(--border);overflow:hidden;margin-top:10px;display:none}
+    .progress span{display:block;width:0;height:100%;background:var(--accent);transition:width 5s linear}
+    .fallback{display:none;margin-top:12px;text-align:center}
+    .file-label{display:inline-flex;align-items:center;justify-content:center;background:#f3eff3;color:var(--brand);border:1px solid var(--border)}
+    input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    .notice{margin:14px 0 0;padding:11px 12px;border-radius:10px;background:#f7f3f6;color:var(--muted);font-size:.82rem;line-height:1.7}
+    [hidden],.hidden{display:none!important}
+    @media(max-width:420px){body{padding:14px 10px}.panel{padding:14px}h1{font-size:1.2rem}}
   </style>
 </head>
 <body>
-  <main class="wrap"><section class="card">
-    <h1>تجربة التصوير والتحقق</h1>
-    <p class="intro">اختر نوع الصورة. ستعمل الكاميرا داخل الصفحة، وإذا تعذّر تشغيلها سيظهر خيار اختيار صورة من الجهاز.</p>
-    <span class="field-label">نوع الصورة</span>
-    <div class="modes"><button type="button" class="mode active" id="selfieMode">صورة سيلفي</button><button type="button" class="mode" id="idMode">بطاقة هوية</button></div>
-    <div id="cameraFrame" class="camera-frame portrait"><video id="video" autoplay playsinline muted class="mirror"></video><div id="placeholder" class="placeholder"><strong>الكاميرا غير مشغّلة</strong>اضغط على زر تشغيل الكاميرا للبدء</div><img id="preview" class="hidden" alt="معاينة الصورة الملتقطة"></div>
-    <div class="meta"><span id="formatLabel">النمط: عمودي (3:4)</span><span id="cameraLabel">الكاميرا: أمامية</span></div>
-    <p id="status" class="status" aria-live="polite">لم يتم تشغيل الكاميرا بعد.</p>
-    <div id="cameraActions" class="actions"><button type="button" class="primary" id="startBtn">تشغيل الكاميرا</button><button type="button" class="secondary hidden" id="captureBtn" disabled>التقاط الصورة</button><button type="button" class="danger hidden" id="stopBtn">إيقاف الكاميرا</button></div>
-    <div id="resultActions" class="actions hidden"><button type="button" class="primary" id="useBtn">اعتماد الصورة التجريبية</button><button type="button" class="secondary" id="retakeBtn">إعادة التصوير</button></div>
-    <div id="fallback" class="actions hidden" style="margin-top:10px"><label class="upload-label secondary" for="fileInput" style="text-align:center">اختيار صورة من الجهاز</label><input id="fileInput" type="file" accept="image/*"></div>
-    <div class="hint">هذه صفحة اختبار مستقلة: لا يوجد اتصال بقاعدة بيانات ولا يتم رفع الصور إلى أي خادم. زر «اعتماد الصورة» يعرض نتيجة محلية فقط.</div>
-  </section></main><canvas id="canvas" class="hidden"></canvas>
+  <main class="wrap">
+    <section class="panel">
+      <h1>اختبار الكاميرا</h1>
+      <p class="intro">هذه صفحة تجريبية لواجهة التصوير المستخدمة في الامتحانات. اختر نوع الصورة ثم شغّل الكاميرا والتقط صورة لاختبار المعاينة وإعادة التصوير.</p>
+
+      <span class="mode-label">نوع الصورة</span>
+      <div class="modes">
+        <button type="button" class="mode active" id="selfieMode">صورة سيلفي</button>
+        <button type="button" class="mode" id="idMode">بطاقة هوية</button>
+      </div>
+
+      <div class="frame" id="frame">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="preview" alt="معاينة الصورة الملتقطة" hidden>
+        <div class="placeholder" id="placeholder">
+          <strong>التقط صورة تجريبية</strong>
+          <span>اضغط على تشغيل الكاميرا للبدء.</span>
+        </div>
+      </div>
+
+      <div class="actions" id="cameraActions">
+        <button type="button" class="primary" id="startBtn">تشغيل الكاميرا</button>
+        <button type="button" class="primary" id="captureBtn" hidden>التقاط الصورة</button>
+      </div>
+      <div class="actions" id="resultActions" hidden>
+        <button type="button" class="primary" id="sendBtn">إرسال</button>
+        <button type="button" class="secondary" id="retakeBtn">إعادة التصوير</button>
+      </div>
+      <div class="progress" id="progress"><span></span></div>
+      <p class="status" id="status" role="status" aria-live="polite">لم يتم تشغيل الكاميرا بعد.</p>
+
+      <div class="fallback" id="fallback">
+        <label class="file-label" for="fileInput">اختيار صورة من الجهاز</label>
+        <input id="fileInput" type="file" accept="image/*">
+      </div>
+
+      <p class="notice">وضع الاختبار فقط: لا يتم رفع الصور إلى Supabase أو أي خادم، ولا تُحفظ في قاعدة البيانات. زر «إرسال» يشغّل محاكاة مرئية لمدة 5 ثوانٍ فقط.</p>
+    </section>
+  </main>
+
   <script>
-    const video=document.getElementById('video'),frame=document.getElementById('cameraFrame'),placeholder=document.getElementById('placeholder'),preview=document.getElementById('preview'),statusEl=document.getElementById('status'),startBtn=document.getElementById('startBtn'),captureBtn=document.getElementById('captureBtn'),stopBtn=document.getElementById('stopBtn'),cameraActions=document.getElementById('cameraActions'),resultActions=document.getElementById('resultActions'),fallback=document.getElementById('fallback'),fileInput=document.getElementById('fileInput'),canvas=document.getElementById('canvas'),selfieMode=document.getElementById('selfieMode'),idMode=document.getElementById('idMode'),formatLabel=document.getElementById('formatLabel'),cameraLabel=document.getElementById('cameraLabel');
-    let stream=null,mode='selfie',capturedUrl=null;
-    function setStatus(message,type=''){statusEl.textContent=message;statusEl.className='status'+(type?' '+type:'');}
-    function stopCamera(){if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}video.srcObject=null;captureBtn.classList.add('hidden');stopBtn.classList.add('hidden');}
-    function clearCaptured(){if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=null;preview.removeAttribute('src');preview.classList.add('hidden');video.classList.remove('hidden');resultActions.classList.add('hidden');cameraActions.classList.remove('hidden');}
-    function setMode(nextMode){mode=nextMode;const isSelfie=mode==='selfie';selfieMode.classList.toggle('active',isSelfie);idMode.classList.toggle('active',!isSelfie);frame.classList.toggle('portrait',isSelfie);frame.classList.toggle('landscape',!isSelfie);formatLabel.textContent=isSelfie?'النمط: عمودي (3:4)':'النمط: أفقي (16:10)';cameraLabel.textContent=isSelfie?'الكاميرا: أمامية':'الكاميرا: خلفية';video.classList.toggle('mirror',isSelfie);clearCaptured();stopCamera();placeholder.classList.remove('hidden');placeholder.innerHTML='<strong>الكاميرا غير مشغّلة</strong>اضغط على زر تشغيل الكاميرا للبدء';fallback.classList.add('hidden');startBtn.classList.remove('hidden');startBtn.disabled=false;setStatus('تم تغيير نوع الصورة. شغّل الكاميرا للمتابعة.');}
-    async function startCamera(){clearCaptured();stopCamera();fallback.classList.add('hidden');placeholder.classList.remove('hidden');placeholder.innerHTML='<strong>جارٍ تشغيل الكاميرا...</strong>يرجى السماح للمتصفح باستخدام الكاميرا';startBtn.disabled=true;setStatus('جارٍ طلب إذن الكاميرا...');const facing=mode==='selfie'?'user':'environment';if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cameraFailed('المتصفح أو طريقة فتح الصفحة لا تدعم تشغيل الكاميرا. يمكنك اختيار صورة من الجهاز.');return;}try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:mode==='selfie'?1280:1920},height:{ideal:mode==='selfie'?1706:1200}}});video.srcObject=stream;video.classList.toggle('mirror',mode==='selfie');await video.play();placeholder.classList.add('hidden');captureBtn.classList.remove('hidden');stopBtn.classList.remove('hidden');startBtn.classList.add('hidden');captureBtn.disabled=false;setStatus('الكاميرا تعمل. ضع الصورة داخل الإطار ثم التقطها.','ok');}catch(error){let message='تعذّر تشغيل الكاميرا.';if(error.name==='NotAllowedError'||error.name==='PermissionDeniedError')message='لم يتم منح إذن الكاميرا أو تم رفضه. يمكنك اختيار صورة من الجهاز.';else if(error.name==='NotFoundError'||error.name==='DevicesNotFoundError')message='لم يتم العثور على كاميرا متصلة. يمكنك اختيار صورة من الجهاز.';else if(error.name==='NotReadableError')message='الكاميرا مستخدمة من تطبيق آخر أو تعذّر الوصول إليها. يمكنك اختيار صورة من الجهاز.';else if(error.name==='OverconstrainedError')message='الكاميرا لا تدعم الإعدادات المطلوبة. يمكنك اختيار صورة من الجهاز.';cameraFailed(message);}}
-    function cameraFailed(message){stopCamera();startBtn.disabled=false;startBtn.classList.add('hidden');captureBtn.classList.add('hidden');stopBtn.classList.add('hidden');placeholder.classList.remove('hidden');placeholder.innerHTML='<strong>تعذّر تشغيل الكاميرا</strong>يمكنك المتابعة باختيار صورة من جهازك';fallback.classList.remove('hidden');setStatus(message,'error');}
-    function capturePhoto(){if(!video.videoWidth||!video.videoHeight){setStatus('انتظر حتى تظهر صورة الكاميرا بوضوح.','error');return;}const targetRatio=mode==='selfie'?3/4:16/10,sourceRatio=video.videoWidth/video.videoHeight;let sx=0,sy=0,sw=video.videoWidth,sh=video.videoHeight;if(sourceRatio>targetRatio){sw=video.videoHeight*targetRatio;sx=(video.videoWidth-sw)/2;}else{sh=video.videoWidth/targetRatio;sy=(video.videoHeight-sh)/2;}const outputWidth=mode==='selfie'?900:1600,outputHeight=mode==='selfie'?1200:1000;canvas.width=outputWidth;canvas.height=outputHeight;const ctx=canvas.getContext('2d');if(mode==='selfie'){ctx.translate(outputWidth,0);ctx.scale(-1,1);}ctx.drawImage(video,sx,sy,sw,sh,0,0,outputWidth,outputHeight);canvas.toBlob(blob=>{if(!blob){setStatus('تعذّر تجهيز الصورة. حاول مرة أخرى.','error');return;}if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=URL.createObjectURL(blob);preview.src=capturedUrl;preview.classList.remove('hidden');video.classList.add('hidden');resultActions.classList.remove('hidden');cameraActions.classList.add('hidden');stopCamera();setStatus('تم التقاط الصورة. راجعها ثم اعتمدها أو أعد التصوير.','ok');},'image/jpeg',.9);}
-    function loadSelectedFile(file){if(!file)return;if(!file.type.startsWith('image/')){setStatus('الملف المحدد ليس صورة.','error');return;}if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=URL.createObjectURL(file);preview.src=capturedUrl;preview.classList.remove('hidden');video.classList.add('hidden');placeholder.classList.add('hidden');resultActions.classList.remove('hidden');cameraActions.classList.add('hidden');setStatus('تم اختيار الصورة من الجهاز. هذه معاينة محلية فقط.','ok');}
-    selfieMode.addEventListener('click',()=>setMode('selfie'));idMode.addEventListener('click',()=>setMode('id'));startBtn.addEventListener('click',startCamera);captureBtn.addEventListener('click',capturePhoto);stopBtn.addEventListener('click',()=>{stopCamera();startBtn.disabled=false;startBtn.classList.remove('hidden');setStatus('تم إيقاف الكاميرا.');placeholder.classList.remove('hidden');placeholder.innerHTML='<strong>الكاميرا متوقفة</strong>يمكنك تشغيلها مجدداً عند الحاجة';});fileInput.addEventListener('change',event=>loadSelectedFile(event.target.files[0]));document.getElementById('retakeBtn').addEventListener('click',()=>{clearCaptured();startCamera();});document.getElementById('useBtn').addEventListener('click',()=>{setStatus('تم اعتماد الصورة في هذه التجربة فقط. لم يتم رفعها أو حفظها على خادم.','ok');resultActions.classList.add('hidden');cameraActions.classList.remove('hidden');startBtn.textContent='التقاط صورة جديدة';startBtn.classList.remove('hidden');startBtn.disabled=false;fallback.classList.add('hidden');});window.addEventListener('pagehide',stopCamera);
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const video = $("video"), frame = $("frame"), preview = $("preview");
+      const placeholder = $("placeholder"), statusEl = $("status");
+      const startBtn = $("startBtn"), captureBtn = $("captureBtn");
+      const cameraActions = $("cameraActions"), resultActions = $("resultActions");
+      const sendBtn = $("sendBtn"), retakeBtn = $("retakeBtn");
+      const fallback = $("fallback"), fileInput = $("fileInput");
+      const progress = $("progress"), progressBar = progress.querySelector("span");
+      let stream = null, previewUrl = null, mode = "selfie", busy = false;
+
+      function status(message, type = "") {
+        statusEl.textContent = message;
+        statusEl.className = "status" + (type ? " " + type : "");
+      }
+
+      function stopCamera() {
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+          stream = null;
+        }
+        video.srcObject = null;
+      }
+
+      function clearPreview() {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        video.hidden = false;
+        resultActions.hidden = true;
+        cameraActions.hidden = false;
+        progress.style.display = "none";
+        progressBar.style.width = "0";
+        sendBtn.disabled = false;
+        retakeBtn.disabled = false;
+      }
+
+      function setMode(next) {
+        mode = next;
+        const selfie = mode === "selfie";
+        $("selfieMode").classList.toggle("active", selfie);
+        $("idMode").classList.toggle("active", !selfie);
+        frame.classList.toggle("landscape", !selfie);
+        video.classList.toggle("mirror", selfie);
+        clearPreview();
+        stopCamera();
+        fallback.style.display = "none";
+        startBtn.hidden = false;
+        startBtn.disabled = false;
+        captureBtn.hidden = true;
+        placeholder.hidden = false;
+        placeholder.innerHTML = "<strong>الكاميرا غير مشغّلة</strong><span>اضغط على تشغيل الكاميرا للبدء.</span>";
+        status(selfie ? "تم اختيار وضع السيلفي والكاميرا الأمامية." : "تم اختيار وضع بطاقة الهوية والكاميرا الخلفية.");
+      }
+
+      async function startCamera() {
+        clearPreview();
+        stopCamera();
+        fallback.style.display = "none";
+        placeholder.hidden = false;
+        placeholder.innerHTML = "<strong>جارٍ تشغيل الكاميرا...</strong><span>اسمح للمتصفح باستخدام الكاميرا.</span>";
+        startBtn.disabled = true;
+        status("جارٍ طلب إذن الكاميرا...");
+        if (!navigator.mediaDevices?.getUserMedia) {
+          cameraFailed("المتصفح لا يدعم تشغيل الكاميرا. تحقق من فتح الصفحة عبر HTTPS.");
+          return;
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: mode === "selfie" ? "user" : "environment" },
+              width: { ideal: mode === "selfie" ? 1280 : 1920 },
+              height: { ideal: mode === "selfie" ? 1706 : 1200 }
+            }
+          });
+          video.srcObject = stream;
+          video.classList.toggle("mirror", mode === "selfie");
+          await video.play();
+          placeholder.hidden = true;
+          captureBtn.hidden = false;
+          startBtn.hidden = true;
+          startBtn.disabled = false;
+          status("الكاميرا جاهزة. ضع الصورة داخل الإطار ثم التقطها.", "success");
+        } catch (error) {
+          let message = "تعذّر تشغيل الكاميرا.";
+          if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") message = "لم يتم منح إذن الكاميرا.";
+          else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") message = "لم يتم العثور على كاميرا.";
+          else if (error.name === "NotReadableError") message = "الكاميرا مستخدمة من تطبيق آخر.";
+          cameraFailed(message);
+        }
+      }
+
+      function cameraFailed(message) {
+        stopCamera();
+        startBtn.hidden = true;
+        startBtn.disabled = false;
+        captureBtn.hidden = true;
+        placeholder.hidden = false;
+        placeholder.innerHTML = "<strong>تعذّر تشغيل الكاميرا</strong><span>يمكنك اختيار صورة من جهازك لاختبار المعاينة.</span>";
+        fallback.style.display = "block";
+        status(message, "error");
+      }
+
+      function showPreview(blob) {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(blob);
+        preview.src = previewUrl;
+        preview.hidden = false;
+        video.hidden = true;
+        placeholder.hidden = true;
+        cameraActions.hidden = true;
+        resultActions.hidden = false;
+        fallback.style.display = "none";
+        status("تم التقاط الصورة. يمكنك الضغط على إرسال لتجربة الحركة أو إعادة التصوير.", "success");
+      }
+
+      function capturePhoto() {
+        if (!video.videoWidth || !video.videoHeight) {
+          status("انتظر حتى تظهر صورة الكاميرا بوضوح.", "error");
+          return;
+        }
+        const ratio = mode === "selfie" ? 3 / 4 : 16 / 10;
+        const sourceRatio = video.videoWidth / video.videoHeight;
+        let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+        if (sourceRatio > ratio) {
+          sw = video.videoHeight * ratio;
+          sx = (video.videoWidth - sw) / 2;
+        } else {
+          sh = video.videoWidth / ratio;
+          sy = (video.videoHeight - sh) / 2;
+        }
+        const width = mode === "selfie" ? 900 : 1600;
+        const height = mode === "selfie" ? 1200 : 1000;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (mode === "selfie") {
+          ctx.translate(width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
+        canvas.toBlob(blob => {
+          if (!blob) {
+            status("تعذّر تجهيز الصورة. حاول مرة أخرى.", "error");
+            return;
+          }
+          stopCamera();
+          showPreview(blob);
+        }, "image/jpeg", .9);
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          status("اختر ملف صورة فقط.", "error");
+          fileInput.value = "";
+          return;
+        }
+        stopCamera();
+        showPreview(file);
+        status("تم اختيار صورة من الجهاز. المعاينة محلية فقط.", "success");
+      }
+
+      async function simulateSend() {
+        if (busy) return;
+        busy = true;
+        sendBtn.disabled = true;
+        retakeBtn.disabled = true;
+        progress.style.display = "block";
+        requestAnimationFrame(() => { progressBar.style.width = "100%"; });
+        status("محاكاة إرسال الصورة لمدة 5 ثوانٍ — لا يتم رفع أي ملف فعليًا.");
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        status("انتهت المحاكاة. لم يتم إرسال الصورة أو حفظها على خادم.", "success");
+        busy = false;
+        sendBtn.disabled = false;
+        retakeBtn.disabled = false;
+      }
+
+      $("selfieMode").addEventListener("click", () => setMode("selfie"));
+      $("idMode").addEventListener("click", () => setMode("id"));
+      startBtn.addEventListener("click", startCamera);
+      captureBtn.addEventListener("click", capturePhoto);
+      sendBtn.addEventListener("click", simulateSend);
+      retakeBtn.addEventListener("click", () => {
+        clearPreview();
+        status("جاهز لإعادة التصوير. شغّل الكاميرا مجددًا.");
+        startCamera();
+      });
+      fileInput.addEventListener("change", () => loadFile(fileInput.files?.[0]));
+      window.addEventListener("pagehide", stopCamera);
+    })();
   </script>
 </body>
 </html>
