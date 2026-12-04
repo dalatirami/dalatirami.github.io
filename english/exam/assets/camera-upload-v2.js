@@ -236,7 +236,7 @@
         fileInput.value = "";
         return;
       }
-      if (file.size > 7_500_000) {
+      if (file.size > 20 * 1024 * 1024) {
         status("حجم الصورة يتجاوز الحد المسموح.", "error");
         fileInput.value = "";
         return;
