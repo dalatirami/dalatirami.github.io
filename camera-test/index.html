@@ -45,27 +45,7 @@
     .dual-camera-test>p{font-size:.8rem;color:var(--text-secondary);line-height:1.6;text-align:center;margin:0 0 12px}
     .dual-camera-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .dual-camera-card{min-width:0}
-    .dual-camera-card strong{display:block;text-align:center;font-size:.82r    <section class="dual-camera-test" aria-labelledby="dualCameraTitle">
-      <h2 id="dualCameraTitle">تجربة تشغيل الكاميرتين معاً</h2>
-      <p>اختبار مستقل يعرض الكاميرا الأمامية والخلفية في الوقت نفسه، دون التقاط أو رفع أو حفظ أي صورة.</p>
-      <div class="dual-camera-grid">
-        <div class="dual-camera-card">
-          <strong>الكاميرا الأمامية</strong>
-          <div class="dual-camera-screen"><video id="dualFrontVideo" autoplay playsinline muted></video><span id="dualFrontPlaceholder">لم يتم التشغيل</span></div>
-        </div>
-        <div class="dual-camera-card">
-          <strong>الكاميرا الخلفية</strong>
-          <div class="dual-camera-screen"><video id="dualBackVideo" autoplay playsinline muted></video><span id="dualBackPlaceholder">لم يتم التشغيل</span></div>
-        </div>
-      </div>
-      <div class="dual-camera-actions">
-        <button type="button" id="startDualBtn">تشغيل الكاميرتين</button>
-        <button type="button" id="stopDualBtn" disabled>إيقاف</button>
-      </div>
-      <p class="dual-camera-status" id="dualCameraStatus" role="status" aria-live="polite">لم يتم طلب إذن الكاميرا بعد.</p>
-    </section>
-
-em;margin-bottom:6px}
+    .dual-camera-card strong{display:block;text-align:center;font-size:.82rem;margin-bottom:6px}
     .dual-camera-screen{position:relative;aspect-ratio:3/4;background:#171417;border-radius:10px;overflow:hidden;display:grid;place-items:center}
     .dual-camera-screen video{width:100%;height:100%;object-fit:cover}
     .dual-camera-screen span{position:absolute;color:#fff;font-size:.75rem;text-align:center;padding:8px}
@@ -85,6 +65,26 @@ em;margin-bottom:6px}
     </div>
     <h1 class="level-main-title">اختبار الكاميرا</h1>
     <p class="camera-test-intro">هذه الصفحة تحاكي واجهة تصوير الوثائق في الامتحانات. اختر نوع الوثيقة ثم اختبر تصوير الوجهين والسيلفي أو صفحة جواز السفر.</p>
+
+    <section class="dual-camera-test" aria-labelledby="dualCameraTitle">
+      <h2 id="dualCameraTitle">تجربة تشغيل الكاميرتين معاً</h2>
+      <p>اختبار مستقل يعرض الكاميرا الأمامية والخلفية في الوقت نفسه، دون التقاط أو رفع أو حفظ أي صورة.</p>
+      <div class="dual-camera-grid">
+        <div class="dual-camera-card">
+          <strong>الكاميرا الأمامية</strong>
+          <div class="dual-camera-screen"><video id="dualFrontVideo" autoplay playsinline muted></video><span id="dualFrontPlaceholder">لم يتم التشغيل</span></div>
+        </div>
+        <div class="dual-camera-card">
+          <strong>الكاميرا الخلفية</strong>
+          <div class="dual-camera-screen"><video id="dualBackVideo" autoplay playsinline muted></video><span id="dualBackPlaceholder">لم يتم التشغيل</span></div>
+        </div>
+      </div>
+      <div class="dual-camera-actions">
+        <button type="button" id="startDualBtn">تشغيل الكاميرتين</button>
+        <button type="button" id="stopDualBtn" disabled>إيقاف</button>
+      </div>
+      <p class="dual-camera-status" id="dualCameraStatus" role="status" aria-live="polite">لم يتم طلب إذن الكاميرا بعد.</p>
+    </section>
 
     <div class="form-group">
       <label for="documentType">نوع الوثيقة</label>
@@ -142,72 +142,8 @@ em;margin-bottom:6px}
           <button type="button" class="camera-primary" id="captureBtn" hidden>التقاط الصورة</button>
         </div>
         <div class="camera-controls" id="resultActions" hidden>
-          <button type="button" class="camera-primary" id="send      const nextBtn = $("nextStepBtn");
-      const dualFrontVideo = $("dualFrontVideo");
-      const dualBackVideo = $("dualBackVideo");
-      const dualFrontPlaceholder = $("dualFrontPlaceholder");
-      const dualBackPlaceholder = $("dualBackPlaceholder");
-      const startDualBtn = $("startDualBtn");
-      const stopDualBtn = $("stopDualBtn");
-      const dualCameraStatus = $("dualCameraStatus");
-      let dualStreams = [];
-
-      function stopDualCameras() {
-        dualStreams.forEach(mediaStream => mediaStream.getTracks().forEach(track => track.stop()));
-        dualStreams = [];
-        dualFrontVideo.srcObject = null;
-        dualBackVideo.srcObject = null;
-        dualFrontPlaceholder.hidden = false;
-        dualBackPlaceholder.hidden = false;
-        startDualBtn.disabled = false;
-        stopDualBtn.disabled = true;
-      }
-
-      async function startDualCameras() {
-        stopDualCameras();
-        stopCamera();
-        startDualBtn.disabled = true;
-        dualCameraStatus.textContent = "جارٍ تشغيل الكاميرا الأمامية ثم محاولة فتح الخلفية بالتزامن...";
-        try {
-          if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
-            throw new Error("المتصفح لا يدعم الوصول المطلوب إلى الكاميرات. استخدم HTTPS ومتصفحاً حديثاً.");
-          }
-          const frontStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { exact: "user" }, width: { ideal: 640 }, height: { ideal: 800 } }
-          });
-          dualStreams.push(frontStream);
-          dualFrontVideo.srcObject = frontStream;
-          dualFrontPlaceholder.hidden = true;
-          await dualFrontVideo.play();
-
-          const frontDeviceId = frontStream.getVideoTracks()[0].getSettings().deviceId;
-          const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
-          const rearCamera = cameras.find(device => device.deviceId && device.deviceId !== frontDeviceId);
-          if (!rearCamera) throw new Error("لم يعثر المتصفح على كاميرا ثانية متاحة.");
-
-          const backStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { deviceId: { exact: rearCamera.deviceId }, width: { ideal: 640 }, height: { ideal: 800 } }
-          });
-          dualStreams.push(backStream);
-          dualBackVideo.srcObject = backStream;
-          dualBackPlaceholder.hidden = true;
-          await dualBackVideo.play();
-          stopDualBtn.disabled = false;
-          dualCameraStatus.textContent = "الكاميرتان تعملان معاً. يمكنك إيقافهما من الزر أدناه.";
-        } catch (error) {
-          const message = error.name === "NotAllowedError"
-            ? "لم يتم منح إذن استخدام الكاميرا."
-            : error.name === "NotReadableError"
-              ? "الجهاز أو المتصفح لم يسمح بتشغيل الكاميرتين معاً في الوقت نفسه."
-              : error.message || "تعذّر تشغيل الكاميرتين.";
-          stopDualCameras();
-          dualCameraStatus.textContent = message;
-        }
-      }
-
-pe="button" class="camera-secondary" id="retakeBtn">إعادة التصوير</button>
+          <button type="button" class="camera-primary" id="sendBtn">إرسال</button>
+          <button type="button" class="camera-secondary" id="retakeBtn">إعادة التصوير</button>
         </div>
         <div class="camera-progress" id="cameraProgress"><span></span></div>
         <p class="camera-status" id="cameraStatus" role="status" aria-live="polite">لم يتم تشغيل الكاميرا بعد.</p>
@@ -265,6 +201,14 @@ pe="button" class="camera-secondary" id="retakeBtn">إعادة التصوير</b
       const unmuteBtn = $("kycUnmuteBtn");
       const previousBtn = $("previousStepBtn");
       const nextBtn = $("nextStepBtn");
+      const dualFrontVideo = $("dualFrontVideo");
+      const dualBackVideo = $("dualBackVideo");
+      const dualFrontPlaceholder = $("dualFrontPlaceholder");
+      const dualBackPlaceholder = $("dualBackPlaceholder");
+      const startDualBtn = $("startDualBtn");
+      const stopDualBtn = $("stopDualBtn");
+      const dualCameraStatus = $("dualCameraStatus");
+      let dualStreams = [];
 
       const stepsByType = {
         national_id: [
@@ -404,6 +348,63 @@ pe="button" class="camera-secondary" id="retakeBtn">إعادة التصوير</b
         setStatus("تم التقاط الصورة. يمكنك تجربة زر الإرسال أو إعادة التصوير.", "success");
       }
 
+      function stopDualCameras() {
+        dualStreams.forEach(mediaStream => mediaStream.getTracks().forEach(track => track.stop()));
+        dualStreams = [];
+        dualFrontVideo.srcObject = null;
+        dualBackVideo.srcObject = null;
+        dualFrontPlaceholder.hidden = false;
+        dualBackPlaceholder.hidden = false;
+        startDualBtn.disabled = false;
+        stopDualBtn.disabled = true;
+      }
+
+      async function startDualCameras() {
+        stopDualCameras();
+        stopCamera();
+        startDualBtn.disabled = true;
+        dualCameraStatus.textContent = "جارٍ تشغيل الكاميرا الأمامية ثم محاولة فتح الخلفية بالتزامن...";
+        try {
+          if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
+            throw new Error("المتصفح لا يدعم الوصول المطلوب إلى الكاميرات. استخدم HTTPS ومتصفحاً حديثاً.");
+          }
+
+          const frontStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { exact: "user" }, width: { ideal: 640 }, height: { ideal: 800 } }
+          });
+          dualStreams.push(frontStream);
+          dualFrontVideo.srcObject = frontStream;
+          dualFrontPlaceholder.hidden = true;
+          await dualFrontVideo.play();
+
+          const frontDeviceId = frontStream.getVideoTracks()[0].getSettings().deviceId;
+          const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
+          const rearCamera = cameras.find(device => device.deviceId && device.deviceId !== frontDeviceId);
+          if (!rearCamera) throw new Error("لم يعثر المتصفح على كاميرا ثانية متاحة.");
+
+          const backStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: rearCamera.deviceId }, width: { ideal: 640 }, height: { ideal: 800 } }
+          });
+          dualStreams.push(backStream);
+          dualBackVideo.srcObject = backStream;
+          dualBackPlaceholder.hidden = true;
+          await dualBackVideo.play();
+
+          stopDualBtn.disabled = false;
+          dualCameraStatus.textContent = "الكاميرتان تعملان معاً. يمكنك إيقافهما من الزر أدناه.";
+        } catch (error) {
+          const message = error.name === "NotAllowedError"
+            ? "لم يتم منح إذن استخدام الكاميرا."
+            : error.name === "NotReadableError"
+              ? "الجهاز أو المتصفح لم يسمح بتشغيل الكاميرتين معاً في الوقت نفسه."
+              : error.message || "تعذّر تشغيل الكاميرتين.";
+          stopDualCameras();
+          dualCameraStatus.textContent = message;
+        }
+      }
+
       async function startCamera() {
         resetCameraView();
         placeholder.innerHTML = "<strong>جارٍ تشغيل الكاميرا...</strong><span>اسمح للمتصفح باستخدام الكاميرا.</span>";
@@ -535,7 +536,10 @@ pe="button" class="camera-secondary" id="retakeBtn">إعادة التصوير</b
       });
 
       startDualBtn.addEventListener("click", startDualCameras);
-      stopDualBtn.addEventListener("click", () => { stopDualCameras(); dualCameraStatus.textContent = "تم إيقاف الكاميرتين."; });
+      stopDualBtn.addEventListener("click", () => {
+        stopDualCameras();
+        dualCameraStatus.textContent = "تم إيقاف الكاميرتين.";
+      });
       startBtn.addEventListener("click", startCamera);
       captureBtn.addEventListener("click", capturePhoto);
       sendBtn.addEventListener("click", simulateSend);
