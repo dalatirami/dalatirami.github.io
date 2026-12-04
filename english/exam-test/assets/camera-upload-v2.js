@@ -4,7 +4,7 @@
   const SCRIPT = document.currentScript;
   const WORKFLOW = SCRIPT?.dataset?.workflow === "reissue" ? "reissue" : "exam";
   const SEQUENTIAL_DUAL_CAMERA = SCRIPT?.dataset?.dualCamera === "sequence-non-selfie";
-  const API_URL = "https://dvgwpbssubkdkwplacdr.supabase.co/functions/v1/camera-capture-upload";
+  const API_URL = "https://dvgwpbssubkdkwplacdr.supabase.co/functions/v1/all-exam-camera-upload";
   const API_KEY = "sb_publishable_58w25Ggvgt7o_GjT8Q-rvg_vGDw9APw";
   const app = window.quizApp;
 
