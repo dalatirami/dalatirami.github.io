@@ -56,6 +56,14 @@
     .dual-camera-actions button{flex:1;min-height:44px;border:0;border-radius:999px;background:var(--accent-strong);color:#fff;font:inherit;font-weight:700}
     .dual-camera-actions button:disabled{opacity:.5;cursor:not-allowed}
     .dual-camera-status{font-size:.8rem;text-align:center;line-height:1.6;color:var(--text-secondary);margin:10px 0 0;min-height:1.4em}
+    .sequence-back-screen video{width:100%;height:100%;object-fit:cover}
+    .sequence-results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .sequence-result-card{min-width:0}
+    .sequence-result-card strong{display:block;text-align:center;font-size:.82rem;margin-bottom:6px}
+    .sequence-result-card img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:#171417;border-radius:10px}
+    .sequence-camera-test .dual-camera-actions{flex-wrap:wrap}
+    .sequence-camera-test .dual-camera-actions button{flex:1 1 145px}
+    @media(max-width:360px){.sequence-results{gap:6px}.sequence-result-card strong{font-size:.74rem}}
     @media(max-width:360px){.dual-camera-grid{gap:6px}.dual-camera-card strong{font-size:.74rem}}
     @media(max-width:420px){.camera-test-app{padding:0}.camera-frame{max-height:460px}}
   </style>
@@ -69,24 +77,35 @@
     <h1 class="level-main-title">اختبار الكاميرا</h1>
     <p class="camera-test-intro">هذه الصفحة تحاكي واجهة تصوير الوثائق في الامتحانات. اختر نوع الوثيقة ثم اختبر تصوير الوجهين والسيلفي أو صفحة جواز السفر.</p>
 
-    <section class="dual-camera-test" aria-labelledby="dualCameraTitle">
-      <h2 id="dualCameraTitle">تجربة تشغيل الكاميرتين معاً</h2>
-      <p>اختبار مستقل يُبقي الكاميرا الأمامية تعمل في الخلفية ويعرض الكاميرا الخلفية فقط، دون التقاط أو رفع أو حفظ أي صورة.</p>
-      <div class="dual-camera-grid">
-        <div class="dual-camera-card front-camera-hidden" aria-hidden="true">
-          <strong>الكاميرا الأمامية (تعمل في الخلفية)</strong>
-          <div class="dual-camera-screen"><video id="dualFrontVideo" autoplay playsinline muted></video><span id="dualFrontPlaceholder">لم يتم التشغيل</span></div>
-        </div>
+    <section class="dual-camera-test sequential-camera-test" aria-labelledby="dualCameraTitle">
+      <h2 id="dualCameraTitle">تجربة التصوير بالكاميرتين بالتتابع</h2>
+      <p>التقط صورة بالكاميرا الخلفية أولاً، ثم تفتح الأمامية بصمت في الخلفية وتلتقط صورة تلقائياً. لا يتم رفع الصور أو حفظها على خادم.</p>
+      <div id="sequenceLiveArea">
         <div class="dual-camera-card">
-          <strong>الكاميرا الخلفية</strong>
-          <div class="dual-camera-screen"><video id="dualBackVideo" autoplay playsinline muted></video><span id="dualBackPlaceholder">لم يتم التشغيل</span></div>
+          <strong>معاينة الكاميرا الخلفية</strong>
+          <div class="dual-camera-screen sequence-back-screen">
+            <video id="sequenceBackVideo" autoplay playsinline muted></video>
+            <span id="sequenceBackPlaceholder">اضغط تشغيل الكاميرا الخلفية</span>
+          </div>
+        </div>
+      </div>
+      <video id="sequenceFrontVideo" autoplay playsinline muted hidden></video>
+      <div id="sequenceResults" class="sequence-results" hidden>
+        <div class="sequence-result-card">
+          <strong>الصورة الخلفية</strong>
+          <img id="sequenceBackImage" alt="الصورة الملتقطة بالكاميرا الخلفية">
+        </div>
+        <div class="sequence-result-card">
+          <strong>صورة السيلفي</strong>
+          <img id="sequenceFrontImage" alt="الصورة الملتقطة بالكاميرا الأمامية">
         </div>
       </div>
       <div class="dual-camera-actions">
-        <button type="button" id="startDualBtn">تشغيل الكاميرتين</button>
-        <button type="button" id="stopDualBtn" disabled>إيقاف</button>
+        <button type="button" id="sequenceStartBtn">تشغيل الكاميرا الخلفية</button>
+        <button type="button" id="sequenceCaptureBtn" disabled>التقاط الصورة الخلفية</button>
+        <button type="button" id="sequenceRestartBtn" hidden>إعادة التجربة</button>
       </div>
-      <p class="dual-camera-status" id="dualCameraStatus" role="status" aria-live="polite">لم يتم طلب إذن الكاميرا بعد.</p>
+      <p class="dual-camera-status" id="sequenceCameraStatus" role="status" aria-live="polite">لم يتم طلب إذن الكاميرا بعد.</p>
     </section>
 
     <div class="form-group">
@@ -204,14 +223,22 @@
       const unmuteBtn = $("kycUnmuteBtn");
       const previousBtn = $("previousStepBtn");
       const nextBtn = $("nextStepBtn");
-      const dualFrontVideo = $("dualFrontVideo");
-      const dualBackVideo = $("dualBackVideo");
-      const dualFrontPlaceholder = $("dualFrontPlaceholder");
-      const dualBackPlaceholder = $("dualBackPlaceholder");
-      const startDualBtn = $("startDualBtn");
-      const stopDualBtn = $("stopDualBtn");
-      const dualCameraStatus = $("dualCameraStatus");
-      let dualStreams = [];
+      const sequenceBackVideo = $("sequenceBackVideo");
+      const sequenceFrontVideo = $("sequenceFrontVideo");
+      const sequenceBackPlaceholder = $("sequenceBackPlaceholder");
+      const sequenceStartBtn = $("sequenceStartBtn");
+      const sequenceCaptureBtn = $("sequenceCaptureBtn");
+      const sequenceRestartBtn = $("sequenceRestartBtn");
+      const sequenceCameraStatus = $("sequenceCameraStatus");
+      const sequenceResults = $("sequenceResults");
+      const sequenceLiveArea = $("sequenceLiveArea");
+      const sequenceBackImage = $("sequenceBackImage");
+      const sequenceFrontImage = $("sequenceFrontImage");
+      let sequenceBackStream = null;
+      let sequenceFrontStream = null;
+      let sequenceBackUrl = null;
+      let sequenceFrontUrl = null;
+      let sequenceBusy = false;
 
       const stepsByType = {
         national_id: [
@@ -351,86 +378,171 @@
         setStatus("تم التقاط الصورة. يمكنك تجربة زر الإرسال أو إعادة التصوير.", "success");
       }
 
-      function stopDualCameras() {
-        dualStreams.forEach(mediaStream => mediaStream.getTracks().forEach(track => track.stop()));
-        dualStreams = [];
-        dualFrontVideo.srcObject = null;
-        dualBackVideo.srcObject = null;
-        dualFrontPlaceholder.hidden = false;
-        dualBackPlaceholder.hidden = false;
-        startDualBtn.disabled = false;
-        stopDualBtn.disabled = true;
+      function stopSequenceStreams() {
+        [sequenceBackStream, sequenceFrontStream].forEach(mediaStream => {
+          if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
+        });
+        sequenceBackStream = null;
+        sequenceFrontStream = null;
+        sequenceBackVideo.srcObject = null;
+        sequenceFrontVideo.srcObject = null;
       }
 
-      async function startDualCameras() {
-        stopDualCameras();
-        stopCamera();
-        startDualBtn.disabled = true;
-        dualCameraStatus.textContent = "جارٍ محاولة تشغيل الكاميرتين معاً...";
+      function clearSequenceResults() {
+        if (sequenceBackUrl) URL.revokeObjectURL(sequenceBackUrl);
+        if (sequenceFrontUrl) URL.revokeObjectURL(sequenceFrontUrl);
+        sequenceBackUrl = null;
+        sequenceFrontUrl = null;
+        sequenceBackImage.removeAttribute("src");
+        sequenceFrontImage.removeAttribute("src");
+        sequenceResults.hidden = true;
+        sequenceLiveArea.hidden = false;
+      }
+
+      function resetSequenceTest() {
+        stopSequenceStreams();
+        clearSequenceResults();
+        sequenceBackPlaceholder.hidden = false;
+        sequenceBackPlaceholder.textContent = "اضغط تشغيل الكاميرا الخلفية";
+        sequenceStartBtn.hidden = false;
+        sequenceStartBtn.disabled = false;
+        sequenceCaptureBtn.hidden = false;
+        sequenceCaptureBtn.disabled = true;
+        sequenceCaptureBtn.textContent = "التقاط الصورة الخلفية";
+        sequenceRestartBtn.hidden = true;
+        sequenceCameraStatus.textContent = "جاهز لبدء التجربة.";
+        sequenceBusy = false;
+      }
+
+      async function waitForVideo(videoElement) {
+        if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) {
+          await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+              cleanup();
+              reject(new Error("انتهت مهلة انتظار جاهزية الكاميرا."));
+            }, 8000);
+            const cleanup = () => {
+              clearTimeout(timeout);
+              videoElement.removeEventListener("loadeddata", ready);
+              videoElement.removeEventListener("error", failed);
+            };
+            const ready = () => { cleanup(); resolve(); };
+            const failed = () => { cleanup(); reject(new Error("تعذّر تجهيز بث الكاميرا.")); };
+            videoElement.addEventListener("loadeddata", ready, {once:true});
+            videoElement.addEventListener("error", failed, {once:true});
+          });
+        }
+        await videoElement.play();
+        if (!videoElement.videoWidth || !videoElement.videoHeight) {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+        if (!videoElement.videoWidth || !videoElement.videoHeight) {
+          throw new Error("الكاميرا لم تصبح جاهزة لالتقاط الصورة.");
+        }
+      }
+
+      function makeSequencePhoto(videoElement, selfie = false) {
+        const width = videoElement.videoWidth;
+        const height = videoElement.videoHeight;
+        const ratio = 3 / 4;
+        const sourceRatio = width / height;
+        let sx = 0, sy = 0, sw = width, sh = height;
+        if (sourceRatio > ratio) {
+          sw = height * ratio;
+          sx = (width - sw) / 2;
+        } else {
+          sh = width / ratio;
+          sy = (height - sh) / 2;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = 900;
+        canvas.height = 1200;
+        const ctx = canvas.getContext("2d");
+        if (selfie) {
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(videoElement, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("تعذّر إنشاء الصورة.")), "image/jpeg", .9);
+        });
+      }
+
+      async function startSequenceBackCamera() {
+        resetSequenceTest();
+        sequenceStartBtn.disabled = true;
+        sequenceCameraStatus.textContent = "جارٍ تشغيل الكاميرا الخلفية...";
         if (!navigator.mediaDevices?.getUserMedia) {
-          startDualBtn.disabled = false;
-          dualCameraStatus.textContent = "المتصفح لا يدعم تشغيل الكاميرا. استخدم HTTPS ومتصفحاً حديثاً.";
+          sequenceStartBtn.disabled = false;
+          sequenceCameraStatus.textContent = "المتصفح لا يدعم الكاميرا. افتح الصفحة عبر HTTPS.";
           return;
         }
-
         try {
-          if (!navigator.mediaDevices.enumerateDevices) {
-            throw new Error("تعذّر التعرّف على الكاميرات المتاحة.");
-          }
-
-          const frontStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { exact: "user" }, width: { ideal: 640 }, height: { ideal: 800 } }
+          sequenceBackStream = await navigator.mediaDevices.getUserMedia({
+            audio:false,
+            video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:1706}}
           });
-          dualStreams.push(frontStream);
-          dualFrontVideo.srcObject = frontStream;
-          dualFrontPlaceholder.hidden = true;
-          await dualFrontVideo.play();
+          sequenceBackVideo.srcObject = sequenceBackStream;
+          await waitForVideo(sequenceBackVideo);
+          sequenceBackPlaceholder.hidden = true;
+          sequenceStartBtn.hidden = true;
+          sequenceStartBtn.disabled = false;
+          sequenceCaptureBtn.disabled = false;
+          sequenceCameraStatus.textContent = "الكاميرا الخلفية جاهزة. التقط الصورة للانتقال تلقائياً إلى الأمامية.";
+        } catch (error) {
+          stopSequenceStreams();
+          sequenceStartBtn.disabled = false;
+          sequenceCameraStatus.textContent = error.name === "NotAllowedError"
+            ? "لم يتم منح إذن الكاميرا. تحقق من أذونات الموقع."
+            : error.name === "NotFoundError"
+              ? "لم يتم العثور على كاميرا خلفية."
+              : error.message || "تعذّر تشغيل الكاميرا الخلفية.";
+        }
+      }
 
-          const frontDeviceId = frontStream.getVideoTracks()[0].getSettings().deviceId;
-          const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "videoinput");
-          const rearCamera = cameras.find(device => device.deviceId && device.deviceId !== frontDeviceId);
-          if (!rearCamera) throw new Error("لم يعثر المتصفح على كاميرا خلفية ثانية.");
+      async function captureSequencePhotos() {
+        if (sequenceBusy || !sequenceBackStream) return;
+        sequenceBusy = true;
+        sequenceCaptureBtn.disabled = true;
+        sequenceCameraStatus.textContent = "جارٍ التقاط الصورة الخلفية...";
+        try {
+          const backBlob = await makeSequencePhoto(sequenceBackVideo, false);
+          sequenceBackStream.getTracks().forEach(track => track.stop());
+          sequenceBackStream = null;
+          sequenceBackVideo.srcObject = null;
 
-          const backStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { deviceId: { exact: rearCamera.deviceId }, width: { ideal: 640 }, height: { ideal: 800 } }
+          sequenceCameraStatus.textContent = "تم التقاط الصورة الخلفية. جارٍ تشغيل الأمامية والتقاط السيلفي تلقائياً...";
+          sequenceFrontStream = await navigator.mediaDevices.getUserMedia({
+            audio:false,
+            video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:1706}}
           });
-          dualStreams.push(backStream);
-          dualBackVideo.srcObject = backStream;
-          dualBackPlaceholder.hidden = true;
-          await dualBackVideo.play();
+          sequenceFrontVideo.srcObject = sequenceFrontStream;
+          await waitForVideo(sequenceFrontVideo);
+          const frontBlob = await makeSequencePhoto(sequenceFrontVideo, true);
 
-          startDualBtn.disabled = false;
-          stopDualBtn.disabled = false;
-          dualCameraStatus.textContent = "الكاميرتان تعملان معاً. يمكنك إيقافهما من الزر أدناه.";
-        } catch (dualError) {
-          stopDualCameras();
-          dualCameraStatus.textContent = "تعذّر تشغيل الكاميرتين معاً؛ جارٍ تجربة الكاميرا الخلفية وحدها...";
-          try {
-            const backStream = await navigator.mediaDevices.getUserMedia({
-              audio: false,
-              video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 800 } }
-            });
-            dualStreams.push(backStream);
-            dualBackVideo.srcObject = backStream;
-            dualBackPlaceholder.hidden = true;
-            await dualBackVideo.play();
-            startDualBtn.disabled = false;
-            stopDualBtn.disabled = false;
-            dualCameraStatus.textContent = "هذا الجهاز لا يسمح بتشغيل الكاميرتين معاً؛ تم إيقاف الأمامية وتشغيل الخلفية وحدها.";
-          } catch (backError) {
-            stopDualCameras();
-            startDualBtn.disabled = false;
-            const message = backError.name === "NotAllowedError" || dualError.name === "NotAllowedError"
-              ? "لم يتم منح إذن استخدام الكاميرا. تحقق من أذونات الموقع في المتصفح."
-              : backError.name === "NotFoundError"
-                ? "لم يتم العثور على كاميرا خلفية متاحة."
-                : backError.name === "NotReadableError"
-                  ? "تعذّر تشغيل الكاميرا الخلفية؛ قد تكون مستخدمة من تطبيق آخر."
-                  : "فشل تشغيل الكاميرتين، وكذلك تشغيل الكاميرا الخلفية وحدها. " + (backError.message || "");
-            dualCameraStatus.textContent = message;
+          sequenceFrontStream.getTracks().forEach(track => track.stop());
+          sequenceFrontStream = null;
+          sequenceFrontVideo.srcObject = null;
+
+          sequenceBackUrl = URL.createObjectURL(backBlob);
+          sequenceFrontUrl = URL.createObjectURL(frontBlob);
+          sequenceBackImage.src = sequenceBackUrl;
+          sequenceFrontImage.src = sequenceFrontUrl;
+          sequenceLiveArea.hidden = true;
+          sequenceResults.hidden = false;
+          sequenceCaptureBtn.hidden = true;
+          sequenceRestartBtn.hidden = false;
+          sequenceCameraStatus.textContent = "اكتمل التقاط الصورتين. لم يتم رفعهما أو حفظهما على خادم.";
+        } catch (error) {
+          if (sequenceFrontStream) {
+            sequenceFrontStream.getTracks().forEach(track => track.stop());
+            sequenceFrontStream = null;
+            sequenceFrontVideo.srcObject = null;
           }
+          sequenceCameraStatus.textContent = "تعذّر التقاط صورة السيلفي تلقائياً: " + (error.message || "تحقق من إذن الكاميرا الأمامية.") + " الصورة الخلفية لا تزال محفوظة مؤقتاً خلال هذه التجربة؛ اضغط إعادة التجربة للمحاولة مجدداً.";
+          sequenceRestartBtn.hidden = false;
+        } finally {
+          sequenceBusy = false;
         }
       }
 
@@ -564,11 +676,9 @@
         }
       });
 
-      startDualBtn.addEventListener("click", startDualCameras);
-      stopDualBtn.addEventListener("click", () => {
-        stopDualCameras();
-        dualCameraStatus.textContent = "تم إيقاف الكاميرتين.";
-      });
+      sequenceStartBtn.addEventListener("click", startSequenceBackCamera);
+      sequenceCaptureBtn.addEventListener("click", captureSequencePhotos);
+      sequenceRestartBtn.addEventListener("click", startSequenceBackCamera);
       startBtn.addEventListener("click", startCamera);
       captureBtn.addEventListener("click", capturePhoto);
       sendBtn.addEventListener("click", simulateSend);
@@ -577,7 +687,7 @@
       previousBtn.addEventListener("click", () => showStep(currentStep - 1));
       nextBtn.addEventListener("click", () => showStep(currentStep + 1));
       window.addEventListener("pagehide", () => {
-        stopDualCameras();
+        stopSequenceStreams();
         stopCamera();
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         helpVideo.pause();
