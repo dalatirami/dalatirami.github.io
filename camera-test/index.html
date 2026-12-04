@@ -45,8 +45,9 @@
     .dual-camera-test>p{font-size:.8rem;color:var(--text-secondary);line-height:1.6;text-align:center;margin:0 0 12px}
     .dual-camera-grid{display:grid;grid-template-columns:1fr;gap:10px;position:relative}
     .dual-camera-card{min-width:0}
-    .dual-camera-card.front-camera-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-    .dual-camera-card.front-camera-hidden video{width:1px;height:1px}
+    .dual-camera-card.front-camera-hidden{position:fixed;left:-2px;top:-2px;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;opacity:0;contain:strict;z-index:-1}
+    .dual-camera-card.front-camera-hidden .dual-camera-screen{width:1px;height:1px;min-width:1px;min-height:1px;aspect-ratio:1}
+    .dual-camera-card.front-camera-hidden video{position:absolute;inset:0;width:1px;height:1px;object-fit:cover}
     .dual-camera-card strong{display:block;text-align:center;font-size:.82rem;margin-bottom:6px}
     .dual-camera-screen{position:relative;aspect-ratio:3/4;background:#171417;border-radius:10px;overflow:hidden;display:grid;place-items:center}
     .dual-camera-screen video{width:100%;height:100%;object-fit:cover}
@@ -417,7 +418,7 @@
             await dualBackVideo.play();
             startDualBtn.disabled = false;
             stopDualBtn.disabled = false;
-            dualCameraStatus.textContent = "تعذّر تشغيل الكاميرتين معاً؛ الكاميرا الخلفية تعمل الآن وحدها.";
+            dualCameraStatus.textContent = "هذا الجهاز لا يسمح بتشغيل الكاميرتين معاً؛ تم إيقاف الأمامية وتشغيل الخلفية وحدها.";
           } catch (backError) {
             stopDualCameras();
             startDualBtn.disabled = false;
