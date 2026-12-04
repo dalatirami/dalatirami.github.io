@@ -362,7 +362,14 @@
       document.getElementById("cameraV2Fallback").style.display = "none";
       document.getElementById("cameraV2Placeholder").hidden = false;
       document.getElementById("cameraV2Placeholder").innerHTML = "<strong>التقط صورة واضحة للوثيقة</strong><span>لن تُرفع أي صورة قبل التقاطها أو اختيارها.</span>";
-      status("اضغط على تشغيل الكاميرا للبدء.");
+      if (app.uploadedFiles?.has(mapping.field)) {
+        uploadSucceeded = true;
+        document.getElementById("cameraV2Send").hidden = false;
+        document.getElementById("cameraV2Send").disabled = false;
+        status("سبق رفع هذه الوثيقة. يمكنك المتابعة أو التقاط صورة جديدة.", "success");
+      } else {
+        status("اضغط على تشغيل الكاميرا للبدء.");
+      }
     }
     const dropzone = document.getElementById("kycDropzone");
     const oldButton = document.getElementById("substepBtn");
