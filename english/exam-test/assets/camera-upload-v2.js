@@ -3,6 +3,7 @@
 
   const SCRIPT = document.currentScript;
   const WORKFLOW = SCRIPT?.dataset?.workflow === "reissue" ? "reissue" : "exam";
+  const SEQUENTIAL_DUAL_CAMERA = SCRIPT?.dataset?.dualCamera === "sequence-non-selfie";
   const API_URL = "https://dvgwpbssubkdkwplacdr.supabase.co/functions/v1/camera-capture-upload";
   const API_KEY = "sb_publishable_58w25Ggvgt7o_GjT8Q-rvg_vGDw9APw";
   const app = window.quizApp;
@@ -37,7 +38,11 @@
   document.head.appendChild(style);
 
   let stream = null;
+  let frontStream = null;
   let currentBlob = null;
+  let currentFrontCameraBlob = null;
+  let currentDocumentCaptureId = null;
+  let currentFrontCaptureId = null;
   let currentPreviewUrl = null;
   let currentField = null;
   let uploadSucceeded = false;
@@ -52,15 +57,32 @@
     if (video) video.srcObject = null;
   };
 
+  const stopFrontCamera = () => {
+    if (frontStream) {
+      frontStream.getTracks().forEach((track) => track.stop());
+      frontStream = null;
+    }
+    const video = document.getElementById("cameraV2FrontVideo");
+    if (video) video.srcObject = null;
+  };
+
   const clearPreview = () => {
     if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
     currentPreviewUrl = null;
     currentBlob = null;
+    currentFrontCameraBlob = null;
+    currentDocumentCaptureId = null;
+    currentFrontCaptureId = null;
     uploadSucceeded = false;
     const image = document.getElementById("cameraV2Preview");
     const video = document.getElementById("cameraV2Video");
+    const placeholder = document.getElementById("cameraV2Placeholder");
     if (image) { image.removeAttribute("src"); image.hidden = true; }
     if (video) video.hidden = false;
+    if (placeholder) {
+      placeholder.hidden = false;
+      placeholder.innerHTML = "<strong>التقط صورة واضحة للوثيقة</strong><span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>";
+    }
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
     const capture = document.getElementById("cameraV2Capture");
@@ -68,7 +90,7 @@
     if (send) { send.hidden = false; send.disabled = true; }
     if (retake) { retake.hidden = false; retake.disabled = true; }
     if (capture) capture.hidden = true;
-    if (start) start.hidden = false;
+    if (start) { start.hidden = false; start.textContent = "فتح الكاميرا"; }
     const progress = document.getElementById("cameraV2Progress");
     if (progress) progress.style.display = "none";
     const bar = progress?.querySelector("span");
@@ -95,6 +117,7 @@
     panel.innerHTML = `
       <div class="camera-v2-frame" id="cameraV2Frame">
         <video id="cameraV2Video" autoplay playsinline muted></video>
+        <video id="cameraV2FrontVideo" autoplay playsinline muted hidden></video>
         <img id="cameraV2Preview" alt="معاينة الصورة الملتقطة" hidden>
         <div class="camera-v2-placeholder" id="cameraV2Placeholder">
           <strong>التقط صورة واضحة للوثيقة</strong>
@@ -147,16 +170,17 @@
         return;
       }
       stopCamera();
+      stopFrontCamera();
       clearPreview();
       currentBlob = file;
-      currentPreviewUrl = URL.createObjectURL(file);
-      document.getElementById("cameraV2Preview").src = currentPreviewUrl;
-      document.getElementById("cameraV2Preview").hidden = false;
+      currentDocumentCaptureId = crypto.randomUUID();
       video.hidden = true;
-      document.getElementById("cameraV2Placeholder").hidden = true;
+      document.getElementById("cameraV2Placeholder").hidden = false;
+      document.getElementById("cameraV2Placeholder").innerHTML =
+        "<strong>تم اختيار الصورة</strong><span>سيتم رفعها دون عرض معاينة.</span>";
       start.hidden = true;
       retake.hidden = false;
-      status("تم اختيار الصورة. جارٍ رفعها تلقائيًا...", "");
+      status("جارٍ رفع الصورة المختارة...", "");
       await uploadCurrentImage();
     });
   }
@@ -167,6 +191,7 @@
     currentField = mapping;
     clearPreview();
     stopCamera();
+    stopFrontCamera();
     const isSelfie = mapping.field === "selfie";
     const frame = document.getElementById("cameraV2Frame");
     const video = document.getElementById("cameraV2Video");
@@ -226,86 +251,242 @@
     status(message + " اختر صورة من الجهاز كخيار احتياطي.", "error");
   }
 
-  function capturePhoto() {
+  async function waitForVideo(videoElement) {
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("انتهت مهلة انتظار جاهزية الكاميرا."));
+        }, 8000);
+        const cleanup = () => {
+          clearTimeout(timeout);
+          videoElement.removeEventListener("loadeddata", ready);
+          videoElement.removeEventListener("error", failed);
+        };
+        const ready = () => { cleanup(); resolve(); };
+        const failed = () => { cleanup(); reject(new Error("تعذّر تجهيز بث الكاميرا الأمامية.")); };
+        videoElement.addEventListener("loadeddata", ready, { once: true });
+        videoElement.addEventListener("error", failed, { once: true });
+      });
+    }
+    await videoElement.play();
+    if (!videoElement.videoWidth || !videoElement.videoHeight) {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    if (!videoElement.videoWidth || !videoElement.videoHeight) {
+      throw new Error("الكاميرا لم تصبح جاهزة لالتقاط الصورة.");
+    }
+  }
+
+  function makeCameraPhoto(videoElement, selfie, sequenceCrop) {
+    const sourceWidth = videoElement.videoWidth;
+    const sourceHeight = videoElement.videoHeight;
+    const ratio = sequenceCrop || selfie ? 3 / 4 : 16 / 10;
+    const sourceRatio = sourceWidth / sourceHeight;
+    let sx = 0, sy = 0, sw = sourceWidth, sh = sourceHeight;
+
+    if (sourceRatio > ratio) {
+      sw = sourceHeight * ratio;
+      sx = (sourceWidth - sw) / 2;
+    } else {
+      sh = sourceWidth / ratio;
+      sy = (sourceHeight - sh) / 2;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = ratio === 3 / 4 ? 900 : 1600;
+    canvas.height = ratio === 3 / 4 ? 1200 : 1000;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("تعذّر تجهيز الصورة.");
+    if (selfie) {
+      context.translate(canvas.width, 0);
+      context.scale(-1, 1);
+    }
+    context.drawImage(videoElement, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => blob ? resolve(blob) : reject(new Error("تعذّر إنشاء الصورة.")),
+        "image/jpeg",
+        0.9
+      );
+    });
+  }
+
+  async function captureFrontCameraAutomatically(mapping) {
+    const frontVideo = document.getElementById("cameraV2FrontVideo");
+    if (!frontVideo) throw new Error("عنصر الكاميرا الأمامية غير موجود.");
+
+    status("تم التقاط صورة الوثيقة. جارٍ فتح الكاميرا الأمامية والتقاط صورة تلقائياً...");
+    try {
+      frontStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: "user" },
+          width: { ideal: 1280 },
+          height: { ideal: 1706 },
+        },
+      });
+      frontVideo.srcObject = frontStream;
+      await waitForVideo(frontVideo);
+      const blob = await makeCameraPhoto(frontVideo, true, true);
+      return new File(
+        [blob],
+        `front-camera-${mapping.field}-${crypto.randomUUID()}.jpg`,
+        { type: "image/jpeg" }
+      );
+    } finally {
+      stopFrontCamera();
+    }
+  }
+
+  async function capturePhoto() {
     const video = document.getElementById("cameraV2Video");
     const mapping = currentMapping();
     if (!video?.videoWidth || !mapping) {
       status("انتظر حتى تظهر صورة الكاميرا بوضوح.", "error");
       return;
     }
+
     const isSelfie = mapping.field === "selfie";
-    const targetRatio = isSelfie ? 3 / 4 : 16 / 10;
-    const sourceRatio = video.videoWidth / video.videoHeight;
-    let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
-    if (sourceRatio > targetRatio) {
-      sw = video.videoHeight * targetRatio;
-      sx = (video.videoWidth - sw) / 2;
-    } else {
-      sh = video.videoWidth / targetRatio;
-      sy = (video.videoHeight - sh) / 2;
+    const useSequentialPair = SEQUENTIAL_DUAL_CAMERA && !isSelfie;
+    let documentBlob;
+
+    try {
+      documentBlob = await makeCameraPhoto(video, isSelfie, useSequentialPair);
+    } catch (error) {
+      status(error.message || "تعذّر تجهيز الصورة. حاول مرة أخرى.", "error");
+      return;
     }
-    const width = isSelfie ? 900 : 1600;
-    const height = isSelfie ? 1200 : 1000;
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (isSelfie) { context.translate(width, 0); context.scale(-1, 1); }
-    context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
-    canvas.toBlob(async (blob) => {
-      if (!blob) {
-        status("تعذّر تجهيز الصورة. حاول مرة أخرى.", "error");
+
+    stopCamera();
+    currentBlob = new File(
+      [documentBlob],
+      `capture-${mapping.field}-${crypto.randomUUID()}.jpg`,
+      { type: "image/jpeg" }
+    );
+    currentDocumentCaptureId = crypto.randomUUID();
+
+    if (useSequentialPair) {
+      try {
+        currentFrontCameraBlob = await captureFrontCameraAutomatically(mapping);
+        currentFrontCaptureId = crypto.randomUUID();
+      } catch (error) {
+        currentFrontCameraBlob = null;
+        currentFrontCaptureId = null;
+        const start = document.getElementById("cameraV2Start");
+        const capture = document.getElementById("cameraV2Capture");
+        const retake = document.getElementById("cameraV2Retake");
+        const send = document.getElementById("cameraV2Send");
+        const placeholder = document.getElementById("cameraV2Placeholder");
+        if (start) {
+          start.hidden = false;
+          start.disabled = false;
+          start.textContent = "إعادة المحاولة";
+        }
+        if (capture) capture.hidden = true;
+        if (retake) retake.hidden = false;
+        if (send) { send.hidden = false; send.disabled = true; }
+        if (placeholder) {
+          placeholder.hidden = false;
+          placeholder.innerHTML = "<strong>لم يكتمل التقاط الصورتين</strong><span>أعد المحاولة لتصوير الوثيقة ثم الصورة الأمامية.</span>";
+        }
+        status(
+          "تعذّر التقاط الصورة بالكاميرا الأمامية: " +
+          (error.message || "تحقق من إذن الكاميرا الأمامية.") +
+          " لم يتم رفع أي من الصورتين.",
+          "error"
+        );
         return;
       }
-      stopCamera();
-      currentBlob = new File([blob], `capture-${crypto.randomUUID()}.jpg`, { type: "image/jpeg" });
-      if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
-      currentPreviewUrl = URL.createObjectURL(blob);
-      const image = document.getElementById("cameraV2Preview");
-      image.src = currentPreviewUrl;
-      image.hidden = false;
-      video.hidden = true;
-      document.getElementById("cameraV2Placeholder").hidden = true;
-      document.getElementById("cameraV2Capture").hidden = true;
-      document.getElementById("cameraV2Retake").hidden = false;
-      document.getElementById("cameraV2Start").hidden = true;
-      status("انتظر ثواني لتثبيت اهتزاز الصورة...", "");
-      await uploadCurrentImage();
-    }, "image/jpeg", 0.88);
+    }
+
+    const image = document.getElementById("cameraV2Preview");
+    const placeholder = document.getElementById("cameraV2Placeholder");
+    const capture = document.getElementById("cameraV2Capture");
+    const retake = document.getElementById("cameraV2Retake");
+    const start = document.getElementById("cameraV2Start");
+    const send = document.getElementById("cameraV2Send");
+
+    // Do not display a captured-image preview in the camera panel.
+    if (image) { image.removeAttribute("src"); image.hidden = true; }
+    video.hidden = true;
+    if (placeholder) {
+      placeholder.hidden = false;
+      placeholder.innerHTML = useSequentialPair
+        ? "<strong>اكتمل الالتقاط بالكاميرتين</strong><span>تم التقاط صورة الوثيقة والصورة الأمامية. جارٍ الرفع تلقائياً.</span>"
+        : "<strong>تم الالتقاط</strong><span>جارٍ رفع الصورة تلقائياً.</span>";
+    }
+    if (capture) capture.hidden = true;
+    if (retake) { retake.hidden = false; retake.disabled = true; }
+    if (start) start.hidden = true;
+    if (send) { send.hidden = false; send.disabled = true; }
+
+    status("انتظر ثواني لتثبيت اهتزاز الصورة...", "");
+    await uploadCurrentImage();
   }
 
-  async function uploadCurrentImage() {
-    const mapping = currentMapping();
-    if (!mapping || !currentBlob || busy) return;
+  async function uploadBlob(blob, mapping, captureRole, captureId) {
     const form = new FormData();
-    const captureId = crypto.randomUUID();
     form.append("workflow", WORKFLOW);
     form.append("application_id", app.applicationId || "");
     form.append("upload_token", app.uploadToken || "");
     form.append("file_field", mapping.field);
     form.append("capture_id", captureId);
-    form.append("file", currentBlob, currentBlob.name || `capture-${captureId}.jpg`);
+    form.append("capture_role", captureRole);
+    form.append("file", blob, blob.name || `capture-${captureId}.jpg`);
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { apikey: API_KEY },
+      body: form,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "تعذّر رفع الصورة.");
+    }
+    return result;
+  }
+
+  async function uploadCurrentImage() {
+    const mapping = currentMapping();
+    if (!mapping || !currentBlob || busy) return;
+
+    currentDocumentCaptureId ||= crypto.randomUUID();
     busy = true;
+
     const send = document.getElementById("cameraV2Send");
-    if (send) send.disabled = true;
     const retake = document.getElementById("cameraV2Retake");
+    if (send) send.disabled = true;
     if (retake) retake.disabled = true;
+
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: { apikey: API_KEY },
-        body: form,
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) throw new Error(result.error || "تعذّر رفع الصورة.");
+      await uploadBlob(currentBlob, mapping, "document", currentDocumentCaptureId);
+
+      if (currentFrontCameraBlob) {
+        currentFrontCaptureId ||= crypto.randomUUID();
+        await uploadBlob(currentFrontCameraBlob, mapping, "front_camera", currentFrontCaptureId);
+      }
+
       uploadSucceeded = true;
       app.uploadedFiles ||= new Set();
       app.uploadedFiles.add(mapping.field);
+
       if (send) { send.hidden = false; send.disabled = false; }
       if (retake) { retake.hidden = false; retake.disabled = false; }
+
+      status(
+        currentFrontCameraBlob
+          ? "تم رفع صورة الوثيقة والصورة الأمامية بنجاح. اضغط إرسال للمتابعة."
+          : "تم رفع الصورة بنجاح. اضغط إرسال للمتابعة.",
+        "success"
+      );
     } catch (error) {
       uploadSucceeded = false;
-      status(error.message || "فشل رفع الصورة. أعد المحاولة أو التقط صورة جديدة.", "error");
+      status(
+        error.message || "فشل رفع الصورة. أعد المحاولة أو التقط صورة جديدة.",
+        "error"
+      );
       if (send) { send.hidden = false; send.disabled = true; }
       if (retake) { retake.hidden = false; retake.disabled = false; }
     } finally {
@@ -398,6 +579,7 @@
     currentField = mapping;
     if (changed) {
       stopCamera();
+      stopFrontCamera();
       clearPreview();
       document.getElementById("cameraV2Start").hidden = false;
       document.getElementById("cameraV2Start").disabled = false;
@@ -446,5 +628,8 @@
     if (document.getElementById("uploadArea")) refreshForStep();
   });
   observer.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener("pagehide", stopCamera);
+  window.addEventListener("pagehide", () => {
+    stopCamera();
+    stopFrontCamera();
+  });
 })();
