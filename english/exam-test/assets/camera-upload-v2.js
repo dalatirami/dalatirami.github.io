@@ -76,7 +76,13 @@
     const image = document.getElementById("cameraV2Preview");
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
+    const frame = document.getElementById("cameraV2Frame");
+    const scanner = document.getElementById("cameraV2ScanningUI");
+    const scanImage = document.getElementById("cameraV2ScanImage");
     if (image) { image.removeAttribute("src"); image.hidden = true; }
+    if (scanImage) scanImage.removeAttribute("src");
+    if (scanner) scanner.hidden = true;
+    if (frame) frame.hidden = false;
     if (video) video.hidden = false;
     if (placeholder) {
       placeholder.hidden = false;
@@ -103,6 +109,8 @@
     const video = document.getElementById("cameraV2Video");
     const placeholder = document.getElementById("cameraV2Placeholder");
     const image = document.getElementById("cameraV2Preview");
+    const frame = document.getElementById("cameraV2Frame");
+    const scanner = document.getElementById("cameraV2ScanningUI");
 
     if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
     currentPreviewUrl = currentBlob ? URL.createObjectURL(currentBlob) : null;
@@ -111,6 +119,8 @@
       image.src = currentPreviewUrl;
       image.hidden = false;
     }
+    if (scanner) scanner.hidden = true;
+    if (frame) frame.hidden = false;
     if (video) video.hidden = true;
     if (placeholder) placeholder.hidden = true;
   }
@@ -133,6 +143,53 @@
         <div class="camera-v2-placeholder" id="cameraV2Placeholder">
           <strong>التقط صورة واضحة للوثيقة</strong>
           <span>افتح الكاميرا وأعطِ الصلاحيات من المتصفح.</span>
+        </div>
+      </div>
+      <div class="kyc-scanning-container" id="cameraV2ScanningUI" hidden aria-live="polite">
+        <div class="kyc-scan-header">
+          <div class="kyc-scan-badge">
+            <svg class="kyc-scan-shield-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>معاينة الوثيقة</span>
+          </div>
+          <h3 class="kyc-scan-title" id="cameraV2ScanTitle">جارٍ تجهيز المعاينة...</h3>
+          <div class="kyc-scan-subtitle" id="cameraV2ScanSubtitle"></div>
+        </div>
+
+        <div class="kyc-scan-viewport">
+          <div class="kyc-scan-frame" id="cameraV2ScanFrame">
+            <span class="kyc-scan-corner kyc-scan-corner-tl"></span>
+            <span class="kyc-scan-corner kyc-scan-corner-tr"></span>
+            <span class="kyc-scan-corner kyc-scan-corner-bl"></span>
+            <span class="kyc-scan-corner kyc-scan-corner-br"></span>
+            <img id="cameraV2ScanImage" class="kyc-scan-doc-img" src="" alt="معاينة الوثيقة">
+            <div class="kyc-scan-grid"></div>
+            <div class="kyc-scan-beam-container">
+              <div class="kyc-scan-glow"></div>
+              <div class="kyc-scan-beam"></div>
+            </div>
+            <div class="kyc-scan-telemetry">
+              <span class="kyc-scan-tel-dot"></span>
+              <span class="kyc-scan-tel-text">LIVE SCAN</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kyc-scan-body">
+          <p class="kyc-scan-desc">يتم تجهيز معاينة الصورة قبل الانتقال إلى الخطوة التالية.</p>
+          <div class="kyc-scan-security-note">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>تتم معالجة الصورة بشكل آمن ضمن الطلب.</span>
+          </div>
+          <div class="kyc-scan-warning">
+            <span class="kyc-scan-pulse-dot"></span>
+            <span>يرجى عدم إغلاق الصفحة حتى اكتمال العملية.</span>
+          </div>
         </div>
       </div>
       <div class="camera-v2-actions">
@@ -494,12 +551,32 @@
 
     const send = document.getElementById("cameraV2Send");
     const retake = document.getElementById("cameraV2Retake");
+    const frame = document.getElementById("cameraV2Frame");
+    const scanner = document.getElementById("cameraV2ScanningUI");
+    const scanImage = document.getElementById("cameraV2ScanImage");
+    const scanTitle = document.getElementById("cameraV2ScanTitle");
+    const scanSubtitle = document.getElementById("cameraV2ScanSubtitle");
+    const mapping = currentMapping();
+
     if (send) send.disabled = true;
     if (retake) retake.disabled = true;
 
     try {
+      if (scanImage && currentPreviewUrl) scanImage.src = currentPreviewUrl;
+      if (scanTitle) scanTitle.textContent = "جارٍ تجهيز معاينة الوثيقة...";
+      if (scanSubtitle) scanSubtitle.textContent = mapping?.label || "";
+      if (frame) frame.hidden = true;
+      if (scanner) scanner.hidden = false;
+
+      status("انتظر ثواني لمعاينة الصورة", "");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+
+      if (scanner) scanner.hidden = true;
+      if (frame) frame.hidden = false;
       await advanceStep();
     } catch (error) {
+      if (scanner) scanner.hidden = true;
+      if (frame) frame.hidden = false;
       status(error?.message || "تعذّر الانتقال إلى الخطوة التالية.", "error");
       if (send) send.disabled = false;
       if (retake) retake.disabled = false;
