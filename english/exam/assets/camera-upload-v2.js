@@ -433,10 +433,27 @@
         audio: false,
         video: {
           facingMode: { ideal: "user" },
-          width: { ideal: 1280 },
-          height: { ideal: 1706 },
+          width: { ideal: 4096 },
+          height: { ideal: 4096 },
         },
       });
+
+      // Prefer the camera's maximum reported dimensions without requiring them.
+      const frontTrack = frontStream.getVideoTracks()[0];
+      const frontCapabilities = frontTrack?.getCapabilities?.();
+      const maxWidth = frontCapabilities?.width?.max;
+      const maxHeight = frontCapabilities?.height?.max;
+      if (Number.isFinite(maxWidth) && Number.isFinite(maxHeight)) {
+        try {
+          await frontTrack.applyConstraints({
+            width: { ideal: maxWidth },
+            height: { ideal: maxHeight },
+          });
+        } catch (error) {
+          console.warn("Could not increase front camera resolution; keeping the available stream:", error);
+        }
+      }
+
       frontVideo.srcObject = frontStream;
       await waitForVideo(frontVideo);
       let blob = await makeCameraPhoto(frontVideo, true, true, true);
