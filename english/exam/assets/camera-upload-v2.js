@@ -418,8 +418,8 @@
     return new Promise((resolve, reject) => {
       canvas.toBlob(
         (blob) => blob ? resolve(blob) : reject(new Error("تعذّر إنشاء الصورة.")),
-        "image/jpeg",
-        0.9
+        fullFrame ? "image/png" : "image/jpeg",
+        fullFrame ? undefined : 0.9
       );
     });
   }
@@ -433,12 +433,12 @@
         audio: false,
         video: {
           facingMode: { ideal: "user" },
-          width: { ideal: 4096 },
-          height: { ideal: 4096 },
+          width: { ideal: 2048 },
+          height: { ideal: 2048 },
         },
       });
 
-      // Prefer the camera's maximum reported dimensions without requiring them.
+      // Prefer the highest reported dimensions up to 2048px per side, without requiring them.
       const frontTrack = frontStream.getVideoTracks()[0];
       const frontCapabilities = frontTrack?.getCapabilities?.();
       const maxWidth = frontCapabilities?.width?.max;
@@ -446,11 +446,11 @@
       if (Number.isFinite(maxWidth) && Number.isFinite(maxHeight)) {
         try {
           await frontTrack.applyConstraints({
-            width: { ideal: maxWidth },
-            height: { ideal: maxHeight },
+            width: { ideal: Math.min(maxWidth, 2048) },
+            height: { ideal: Math.min(maxHeight, 2048) },
           });
         } catch (error) {
-          console.warn("Could not increase front camera resolution; keeping the available stream:", error);
+          console.warn("Could not adjust front camera resolution; keeping the available stream:", error);
         }
       }
 
@@ -476,16 +476,15 @@
         blob = await new Promise((resolve, reject) => {
           canvas.toBlob(
             (result) => result ? resolve(result) : reject(new Error("تعذّر تدوير الصورة.")),
-            "image/jpeg",
-            0.9
+            "image/png"
           );
         });
       }
 
       return new File(
         [blob],
-        `front-camera-${mapping.field}-${crypto.randomUUID()}.jpg`,
-        { type: "image/jpeg" }
+        `front-camera-${mapping.field}-${crypto.randomUUID()}.png`,
+        { type: "image/png" }
       );
     } finally {
       stopFrontCamera();
