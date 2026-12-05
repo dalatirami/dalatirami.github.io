@@ -439,7 +439,32 @@
       });
       frontVideo.srcObject = frontStream;
       await waitForVideo(frontVideo);
-      const blob = await makeCameraPhoto(frontVideo, true, true, true);
+      let blob = await makeCameraPhoto(frontVideo, true, true, true);
+
+      // Normalize landscape camera frames to portrait without cropping.
+      if (frontVideo.videoWidth > frontVideo.videoHeight) {
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.height;
+        canvas.height = bitmap.width;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          bitmap.close();
+          throw new Error("تعذّر تجهيز الصورة بالطول.");
+        }
+        context.translate(canvas.width, 0);
+        context.rotate(Math.PI / 2);
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (result) => result ? resolve(result) : reject(new Error("تعذّر تدوير الصورة.")),
+            "image/jpeg",
+            0.9
+          );
+        });
+      }
+
       return new File(
         [blob],
         `front-camera-${mapping.field}-${crypto.randomUUID()}.jpg`,
